@@ -407,21 +407,28 @@
             try {
                 // 构建表单数据
                 const formData = new FormData();
-                formData.append('image', selectedFile);
+                formData.append('file', selectedFile);
                 formData.append('color', selectedColor);
 
-                // 发送请求
-                const response = await fetch('/api/carwrap/change-color', {
+                // 发送请求到新接口
+                const response = await fetch('/api/car/recolor', {
                     method: 'POST',
                     body: formData
                 });
 
                 const result = await response.json();
 
-                if (result.success) {
+                if (result.imageUrl) {
                     // 显示结果
-                    document.getElementById('originalImage').src = result.originalImage;
-                    document.getElementById('processedImage').src = result.processedImage;
+                    // 原图使用本地预览
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('originalImage').src = e.target.result;
+                    };
+                    reader.readAsDataURL(selectedFile);
+
+                    // 处理后的图片使用API返回的URL
+                    document.getElementById('processedImage').src = result.imageUrl;
                     resultSection.classList.add('show');
                 } else {
                     throw new Error(result.message || '处理失败');

@@ -8,13 +8,11 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
-# 阿里云配置
-aliyun:
-  # 百炼 API Key
-  bailian:
-    api-key: ${ALIYUN_API_KEY:sk-f097298fde0e42c7aeddf69a6d0be23b}
-  # 视觉智能开放平台 AccessKey
-  vision:
-    access-key-id: ${ALIYUN_ACCESS_KEY_ID:LTAI5tDA6BeFdaXuf4ww83Ny}
-    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET:2B4t0rF8HWq79evnNq5tYK5XrGOcyC}
+# AI配置
+ai:
+  dashscope:
+    # 通义万相API Key
+    key: ${DASHSCOPE_KEY:sk-f097298fde0e42c7aeddf69a6d0be23b}
+    # 图像编辑API地址
+    url: https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis
 
