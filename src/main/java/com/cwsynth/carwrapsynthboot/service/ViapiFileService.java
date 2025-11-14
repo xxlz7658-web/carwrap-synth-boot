@@ -1,6 +1,7 @@
 package com.cwsynth.carwrapsynthboot.service;
 
 import com.aliyun.com.viapi.FileUtils;
+import com.aliyuncs.exceptions.ClientException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ public class ViapiFileService {
     private FileUtils fileUtils;
 
     @PostConstruct
-    public void init() {
+    public void init() throws ClientException {
         log.info("初始化VIAPI FileUtils...");
         fileUtils = FileUtils.getInstance(accessKeyId, accessKeySecret);
         log.info("VIAPI FileUtils初始化完成");
