@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PostConstruct;
+import java.io.InputStream;
+import java.net.URL;
 import java.util.Base64;
 
 /**
@@ -71,19 +73,31 @@ public class AliyunVisionService {
             if (maskImageURL.startsWith("data:image")) {
                 String[] parts = maskImageURL.split(",");
                 if (parts.length > 1) {
-                    log.info("成功获取通用分割mask，Base64长度: {}", parts[1].length());
+                    log.info("成功获取通用分割mask（data URI），Base64长度: {}", parts[1].length());
                     return parts[1];
                 }
             }
 
-            // 如果返回的是URL，需要下载图片并转换为Base64
-            // 这里简化处理，假设返回的就是Base64
-            log.info("成功获取通用分割mask");
-            return maskImageURL;
+            // 如果返回的是URL，下载图片并转换为Base64
+            log.info("mask返回的是URL，开始下载: {}", maskImageURL);
+            byte[] imageBytes = downloadImage(maskImageURL);
+            String base64 = Base64.getEncoder().encodeToString(imageBytes);
+            log.info("成功下载并转换mask为Base64，长度: {}", base64.length());
+            return base64;
 
         } catch (Exception e) {
             log.error("通用分割失败", e);
             throw new RuntimeException("通用分割失败: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 下载图片
+     */
+    private byte[] downloadImage(String imageUrl) throws Exception {
+        URL url = new URL(imageUrl);
+        try (InputStream in = url.openStream()) {
+            return in.readAllBytes();
         }
     }
 }
