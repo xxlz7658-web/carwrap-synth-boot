@@ -127,7 +127,8 @@ public class CarRecolorService {
      */
     private String buildColorPrompt(String colorPrompt) {
         // 根据官方文档建议：描述期望的图像内容
-        return String.format("一辆%s的汽车，车漆光滑有光泽", colorPrompt);
+        // 使用简洁精确的描述
+        return String.format("车身改为%s", colorPrompt);
     }
 
     /**

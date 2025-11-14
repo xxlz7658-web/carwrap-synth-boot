@@ -82,7 +82,7 @@ public class AliyunVisionService {
             log.info("mask返回的是URL，开始下载: {}", maskImageURL);
             byte[] imageBytes = downloadImage(maskImageURL);
             String base64 = Base64.getEncoder().encodeToString(imageBytes);
-            log.info("成功下载并转换mask为Base64，长度: {}", base64.length());
+            log.info("成功下载并转换通用分割mask为Base64，长度: {}", base64.length());
             return base64;
 
         } catch (Exception e) {
