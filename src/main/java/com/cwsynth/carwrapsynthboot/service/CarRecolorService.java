@@ -22,8 +22,9 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 车辆换色服务
- * 使用通义万相的图像编辑功能实现车辆换色
+ * 使用百度AI车辆分割 + 通义万相局部重绘实现精确换色
  */
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -35,11 +36,13 @@ public class CarRecolorService {
     @Value("${ai.dashscope.url}")
     private String apiUrl;
 
+    private final AliyunVisionService aliyunVisionService;
+    private final MinioService minioService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     /**
      * 车辆换色
-     * 
+     *
      * @param imageFile 车辆图片文件
      * @param colorPrompt 颜色描述（如：哑光战斗灰、珍珠白、宝石蓝等）
      * @return 换色后的图片URL
@@ -47,33 +50,57 @@ public class CarRecolorService {
     @SneakyThrows
     public String recolor(File imageFile, String colorPrompt) {
         log.info("开始车辆换色，颜色: {}, 文件: {}", colorPrompt, imageFile.getName());
-        
-        // 1. 读取本地文件并转换为Base64
-        byte[] imageBytes = Files.readAllBytes(imageFile.toPath());
-        String base64Image = Base64.getEncoder().encodeToString(imageBytes);
-        String dataUri = "data:image/jpeg;base64," + base64Image;
-        log.info("图片已转换为Base64，大小: {} bytes", imageBytes.length);
 
-        // 2. 创建异步任务
+        // 1. 读取图片
+        byte[] imageBytes = Files.readAllBytes(imageFile.toPath());
+        log.info("图片大小: {} bytes", imageBytes.length);
+
+        // 2. 上传图片到MinIO获取公开URL
+        log.info("上传图片到MinIO...");
+        String uploadedImageUrl = minioService.uploadImage(imageBytes, "image/jpeg");
+
+        // 3. 调用阿里云视觉智能进行通用分割，获取mask
+        log.info("调用阿里云通用分割...");
+        String maskBase64 = aliyunVisionService.segmentVehicle(uploadedImageUrl);
+
+        // 4. 准备图片数据URI
+        String baseImageDataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(imageBytes);
+        String maskImageDataUri = "data:image/png;base64," + maskBase64;
+
+        // 5. 创建异步任务并获取结果
+        String resultUrl = createRecolorTask(baseImageDataUri, maskImageDataUri, colorPrompt);
+
+        // 注意：不立即删除MinIO中的文件，因为阿里云API可能需要一段时间来访问
+        // 可以考虑使用定时任务清理过期文件，或者保留文件供后续使用
+        log.info("车辆换色完成，MinIO临时文件保留: {}", uploadedImageUrl);
+
+        return resultUrl;
+    }
+
+    /**
+     * 创建换色任务并轮询结果
+     */
+    private String createRecolorTask(String baseImageDataUri, String maskImageDataUri, String colorPrompt) throws IOException {
         try (CloseableHttpClient client = HttpClients.createDefault()) {
             HttpPost post = new HttpPost(apiUrl);
             post.setHeader("Authorization", "Bearer " + apiKey);
             post.setHeader("X-DashScope-Async", "enable");
             post.setHeader("Content-Type", "application/json");
 
-            // 构建请求体
+            // 构建请求体 - 使用description_edit_with_mask
             String requestBody = mapper.writeValueAsString(
                 Map.of(
                     "model", "wanx2.1-imageedit",
                     "input", Map.of(
-                        "function", "description_edit",
+                        "function", "description_edit_with_mask",
                         "prompt", buildColorPrompt(colorPrompt),
-                        "base_image_url", dataUri
+                        "base_image_url", baseImageDataUri,
+                        "mask_image_url", maskImageDataUri
                     ),
                     "parameters", Map.of("n", 1)
                 )
             );
-            
+
             log.debug("请求体: {}", requestBody);
             post.setEntity(new StringEntity(requestBody));
 
@@ -86,28 +113,27 @@ public class CarRecolorService {
 
             JsonNode responseNode = mapper.readTree(response);
             String taskId = responseNode.path("output").path("task_id").asText();
-            
+
             if (taskId == null || taskId.isEmpty()) {
                 String errorMsg = responseNode.path("message").asText("未知错误");
                 log.error("创建任务失败: {}", errorMsg);
                 throw new RuntimeException("创建换色任务失败: " + errorMsg);
             }
-            
+
             log.info("异步任务已创建，任务ID: {}", taskId);
 
-            // 3. 轮询任务结果
+            // 6. 轮询任务结果
             return pollTaskResult(client, taskId);
         }
     }
 
     /**
      * 构建换色提示词
+     * 参考官方文档：描述期望的最终结果，而不是描述动作
      */
     private String buildColorPrompt(String colorPrompt) {
-        return String.format(
-            "把整辆车的车身颜色改成%s，保持车辆的原有细节、轮毂、车窗、车牌、车灯不变，只改变车身漆面颜色",
-            colorPrompt
-        );
+        // 根据官方文档建议：描述期望的图像内容
+        return String.format("一辆%s的汽车，车漆光滑有光泽", colorPrompt);
     }
 
     /**

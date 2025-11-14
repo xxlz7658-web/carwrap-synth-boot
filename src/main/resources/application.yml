@@ -16,3 +16,19 @@ ai:
     # 图像编辑API地址
     url: https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis
 
+# 阿里云视觉智能配置
+aliyun:
+  vision:
+    # 使用与DashScope相同的AccessKey
+    access-key-id: ${ALIYUN_ACCESS_KEY_ID:LTAI5tDA6BeFdaXuf4ww83Ny}
+    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET:2B4t0rF8HWq79evnNq5tYK5XrGOcyC}
+
+# MinIO配置
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://47.120.9.131:7000}
+  access-key: ${MINIO_ACCESS_KEY:minioadmin}
+  secret-key: ${MINIO_SECRET_KEY:minioadmin}
+  bucket-name: ${MINIO_BUCKET:car-images}
+  # 公开访问URL前缀（如果MinIO配置了反向代理或公网访问）
+  public-url: ${MINIO_PUBLIC_URL:https://minio.xuke.uno}
+

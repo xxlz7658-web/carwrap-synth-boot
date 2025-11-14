@@ -55,6 +55,20 @@
 			<artifactId>commons-codec</artifactId>
 		</dependency>
 
+		<!-- 阿里云视觉智能SDK - 车辆分割 -->
+		<dependency>
+			<groupId>com.aliyun</groupId>
+			<artifactId>imageseg20191230</artifactId>
+			<version>3.0.0</version>
+		</dependency>
+
+		<!-- MinIO客户端 -->
+		<dependency>
+			<groupId>io.minio</groupId>
+			<artifactId>minio</artifactId>
+			<version>8.5.7</version>
+		</dependency>
+
 		<!-- Lombok -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
