@@ -62,11 +62,11 @@
 			<version>3.0.0</version>
 		</dependency>
 
-		<!-- MinIO客户端 -->
+		<!-- 阿里云VIAPI工具 - 文件上传到官方OSS -->
 		<dependency>
-			<groupId>io.minio</groupId>
-			<artifactId>minio</artifactId>
-			<version>8.5.7</version>
+			<groupId>com.aliyun</groupId>
+			<artifactId>viapi-utils</artifactId>
+			<version>1.0.2</version>
 		</dependency>
 
 		<!-- Lombok -->

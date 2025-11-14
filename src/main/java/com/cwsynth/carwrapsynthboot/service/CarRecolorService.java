@@ -37,7 +37,7 @@ public class CarRecolorService {
     private String apiUrl;
 
     private final AliyunVisionService aliyunVisionService;
-    private final MinioService minioService;
+    private final ViapiFileService viapiFileService;
     private final ObjectMapper mapper = new ObjectMapper();
 
     /**
@@ -51,29 +51,23 @@ public class CarRecolorService {
     public String recolor(File imageFile, String colorPrompt) {
         log.info("开始车辆换色，颜色: {}, 文件: {}", colorPrompt, imageFile.getName());
 
-        // 1. 读取图片
-        byte[] imageBytes = Files.readAllBytes(imageFile.toPath());
-        log.info("图片大小: {} bytes", imageBytes.length);
+        // 1. 上传图片到阿里云官方OSS获取URL
+        log.info("上传图片到阿里云官方OSS...");
+        String ossImageUrl = viapiFileService.upload(imageFile.getAbsolutePath());
 
-        // 2. 上传图片到MinIO获取公开URL
-        log.info("上传图片到MinIO...");
-        String uploadedImageUrl = minioService.uploadImage(imageBytes, "image/jpeg");
-
-        // 3. 调用阿里云视觉智能进行通用分割，获取mask
+        // 2. 调用阿里云视觉智能进行通用分割，获取mask
         log.info("调用阿里云通用分割...");
-        String maskBase64 = aliyunVisionService.segmentVehicle(uploadedImageUrl);
+        String maskBase64 = aliyunVisionService.segmentVehicle(ossImageUrl);
 
-        // 4. 准备图片数据URI
+        // 3. 读取图片并准备数据URI
+        byte[] imageBytes = Files.readAllBytes(imageFile.toPath());
         String baseImageDataUri = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(imageBytes);
         String maskImageDataUri = "data:image/png;base64," + maskBase64;
 
-        // 5. 创建异步任务并获取结果
+        // 4. 创建异步任务并获取结果
         String resultUrl = createRecolorTask(baseImageDataUri, maskImageDataUri, colorPrompt);
 
-        // 注意：不立即删除MinIO中的文件，因为阿里云API可能需要一段时间来访问
-        // 可以考虑使用定时任务清理过期文件，或者保留文件供后续使用
-        log.info("车辆换色完成，MinIO临时文件保留: {}", uploadedImageUrl);
-
+        log.info("车辆换色完成");
         return resultUrl;
     }
 
