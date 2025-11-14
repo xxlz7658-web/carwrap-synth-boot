@@ -235,6 +235,71 @@
             display: block;
         }
 
+        /* 蒙版编辑器样式 */
+        .mask-editor-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            display: none;
+        }
+
+        .mask-editor-section.show {
+            display: block;
+        }
+
+        .mask-editor-section h3 {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .mask-tools {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover {
+            background: #f0f2ff;
+        }
+
+        .tool-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        #canvas-container {
+            position: relative;
+            display: inline-block;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        #image-canvas, #drawing-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #drawing-canvas {
+            opacity: 0.5;
+        }
+
         @media (max-width: 768px) {
             .image-comparison {
                 grid-template-columns: 1fr;
@@ -293,8 +358,35 @@
                 </div>
             </div>
 
+            <!-- 上传贴图区域 -->
+            <div class="upload-section">
+                <div class="upload-box" id="textureUploadBox">
+                    <div class="upload-icon">🎨</div>
+                    <div class="upload-text">
+                        <p><strong>点击或拖拽上传纹理/贴图</strong></p>
+                        <p style="font-size: 0.9em; color: #999; margin-top: 10px;">支持 PNG 格式（可带透明通道）</p>
+                    </div>
+                    <input type="file" id="textureFileInput" accept="image/png">
+                </div>
+            </div>
+
+            <!-- 蒙版编辑器 -->
+            <div class="mask-editor-section" id="maskEditorSection">
+                <h3>🎨 编辑贴膜区域（可选）</h3>
+                <p style="color: #666; margin-bottom: 15px;">使用画笔在半透明蒙版上涂白要贴膜的区域，使用橡皮擦清除。如不需要编辑，可直接点击"应用贴图"。</p>
+                <div class="mask-tools">
+                    <button class="tool-btn active" id="penTool">✏️ 画笔</button>
+                    <button class="tool-btn" id="eraserTool">🧹 橡皮擦</button>
+                    <button class="tool-btn" id="generateMaskBtn">🔄 重新生成蒙版</button>
+                </div>
+                <div id="canvas-container"></div>
+            </div>
+
             <!-- 处理按钮 -->
-            <button class="process-btn" id="processBtn" disabled>开始换色</button>
+            <div style="display: flex; gap: 20px;">
+                <button class="process-btn" id="processBtn" disabled>开始换色</button>
+                <button class="process-btn" id="applyTextureBtn" disabled>应用贴图</button>
+            </div>
 
             <!-- 加载动画 -->
             <div class="loading" id="loading">
@@ -325,6 +417,9 @@
     <script>
         let selectedFile = null;
         let selectedColor = null;
+        let selectedTextureFile = null;
+        let imageCanvas, drawingCanvas, ctx, drawing = false, currentTool = 'pen';
+        let customMaskBase64 = null; // 存储自定义蒙版
 
         const uploadBox = document.getElementById('uploadBox');
         const fileInput = document.getElementById('fileInput');
@@ -333,6 +428,18 @@
         const loading = document.getElementById('loading');
         const errorMessage = document.getElementById('errorMessage');
         const resultSection = document.getElementById('resultSection');
+
+        // 新增的贴图功能相关 DOM 元素
+        const textureUploadBox = document.getElementById('textureUploadBox');
+        const textureFileInput = document.getElementById('textureFileInput');
+        const applyTextureBtn = document.getElementById('applyTextureBtn');
+
+        // 蒙版编辑器相关 DOM 元素
+        const maskEditorSection = document.getElementById('maskEditorSection');
+        const canvasContainer = document.getElementById('canvas-container');
+        const penTool = document.getElementById('penTool');
+        const eraserTool = document.getElementById('eraserTool');
+        const generateMaskBtn = document.getElementById('generateMaskBtn');
 
         // 上传框点击事件
         uploadBox.addEventListener('click', () => {
@@ -387,9 +494,175 @@
             });
         });
 
+        // 新增：贴图上传框点击事件
+        textureUploadBox.addEventListener('click', () => {
+            textureFileInput.click();
+        });
+
+        // 新增：贴图文件选择事件
+        textureFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedTextureFile = file;
+                textureUploadBox.querySelector('.upload-text').innerHTML = `
+                    <p><strong>✓ 已选择: ${file.name}</strong></p>
+                    <p style="font-size: 0.9em; color: #999; margin-top: 10px;">点击重新选择</p>
+                `;
+                checkCanProcess();
+            }
+        });
+
+        // 新增：贴图拖拽上传
+        textureUploadBox.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            textureUploadBox.classList.add('dragover');
+        });
+
+        textureUploadBox.addEventListener('dragleave', () => {
+            textureUploadBox.classList.remove('dragover');
+        });
+
+        textureUploadBox.addEventListener('drop', (e) => {
+            e.preventDefault();
+            textureUploadBox.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                selectedTextureFile = file;
+                textureFileInput.files = e.dataTransfer.files;
+                textureUploadBox.querySelector('.upload-text').innerHTML = `
+                    <p><strong>✓ 已选择: ${file.name}</strong></p>
+                    <p style="font-size: 0.9em; color: #999; margin-top: 10px;">点击重新选择</p>
+                `;
+                checkCanProcess();
+            }
+        });
+
+        // 蒙版编辑工具切换
+        penTool.onclick = () => selectTool('pen');
+        eraserTool.onclick = () => selectTool('eraser');
+
+        function selectTool(tool) {
+            currentTool = tool;
+            penTool.classList.toggle('active', tool === 'pen');
+            eraserTool.classList.toggle('active', tool === 'eraser');
+        }
+
+        // 生成蒙版按钮
+        generateMaskBtn.addEventListener('click', async () => {
+            if (!selectedFile) {
+                alert('请先上传车辆图片！');
+                return;
+            }
+            await generateAndShowMask();
+        });
+
+        // 生成并显示蒙版
+        async function generateAndShowMask() {
+            loading.classList.add('show');
+            errorMessage.classList.remove('show');
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                const response = await fetch('/api/car/generate-mask', { method: 'POST', body: formData });
+                const data = await response.json();
+                if (response.ok) {
+                    const carImageURL = URL.createObjectURL(selectedFile);
+                    const maskImageURL = `data:image/png;base64,${data.maskBase64}`;
+                    await setupCanvas(carImageURL, maskImageURL);
+                    maskEditorSection.classList.add('show');
+                } else {
+                    throw new Error(data.message || '生成蒙版失败');
+                }
+            } catch (error) {
+                errorMessage.textContent = '生成蒙版失败: ' + error.message;
+                errorMessage.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+            }
+        }
+
+        // 设置Canvas编辑器
+        async function setupCanvas(carImageURL, maskImageURL) {
+            canvasContainer.innerHTML = '';
+            const carImg = await loadImage(carImageURL);
+            const maskImg = await loadImage(maskImageURL);
+
+            imageCanvas = document.createElement('canvas');
+            drawingCanvas = document.createElement('canvas');
+            imageCanvas.id = 'image-canvas';
+            drawingCanvas.id = 'drawing-canvas';
+
+            imageCanvas.width = drawingCanvas.width = carImg.width;
+            imageCanvas.height = drawingCanvas.height = carImg.height;
+
+            canvasContainer.appendChild(imageCanvas);
+            canvasContainer.appendChild(drawingCanvas);
+
+            const imgCtx = imageCanvas.getContext('2d');
+            imgCtx.drawImage(carImg, 0, 0);
+
+            ctx = drawingCanvas.getContext('2d');
+            ctx.drawImage(maskImg, 0, 0);
+
+            // 绑定绘图事件
+            drawingCanvas.onmousedown = startDrawing;
+            drawingCanvas.onmousemove = draw;
+            drawingCanvas.onmouseup = stopDrawing;
+            drawingCanvas.onmouseleave = stopDrawing;
+        }
+
+        function startDrawing(e) {
+            drawing = true;
+            draw(e);
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+            const rect = drawingCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineWidth = currentTool === 'pen' ? 20 : 30;
+            ctx.lineCap = 'round';
+
+            if (currentTool === 'pen') {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = 'white';
+            } else {
+                ctx.globalCompositeOperation = 'destination-out';
+            }
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function stopDrawing() {
+            drawing = false;
+            ctx.beginPath();
+            // 保存当前蒙版为Base64
+            if (drawingCanvas) {
+                customMaskBase64 = drawingCanvas.toDataURL('image/png').split(',')[1];
+            }
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+
         // 检查是否可以开始处理
         function checkCanProcess() {
             processBtn.disabled = !(selectedFile && selectedColor);
+            applyTextureBtn.disabled = !(selectedFile && selectedTextureFile); // 新增：检查贴图按钮状态
         }
 
         // 处理按钮点击事件
@@ -399,7 +672,7 @@
             // 隐藏错误和结果
             errorMessage.classList.remove('show');
             resultSection.classList.remove('show');
-            
+
             // 显示加载动画
             loading.classList.add('show');
             processBtn.disabled = true;
@@ -442,6 +715,58 @@
                 processBtn.disabled = false;
             }
         });
+
+        // 新增：应用贴图按钮点击事件
+        applyTextureBtn.addEventListener('click', async () => {
+            if (!selectedFile || !selectedTextureFile) return;
+
+
+            errorMessage.classList.remove('show');
+            resultSection.classList.remove('show');
+            loading.classList.add('show');
+            applyTextureBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('image', selectedFile);
+                formData.append('texture', selectedTextureFile);
+                if (selectedColor) {
+                    formData.append('color', selectedColor);
+                }
+                // 如果有自定义蒙版，添加到请求中
+                if (customMaskBase64) {
+                    formData.append('mask', customMaskBase64);
+                }
+
+                const response = await fetch('/api/car/recolor-with-texture', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.imageUrl) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        document.getElementById('originalImage').src = e.target.result;
+                    };
+                    reader.readAsDataURL(selectedFile);
+
+                    document.getElementById('processedImage').src = result.imageUrl;
+                    resultSection.classList.add('show');
+                } else {
+                    throw new Error(result.message || '处理失败');
+                }
+
+            } catch (error) {
+                errorMessage.textContent = '处理失败: ' + error.message;
+                errorMessage.classList.add('show');
+            } finally {
+                loading.classList.remove('show');
+                applyTextureBtn.disabled = false;
+            }
+        });
+
     </script>
 </body>
 </html>
