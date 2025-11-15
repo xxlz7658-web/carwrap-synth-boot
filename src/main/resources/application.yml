@@ -46,5 +46,5 @@ minio:
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
   bucket-name: ${MINIO_BUCKET:car-images}
   # 公开访问URL前缀（如果MinIO配置了反向代理或公网访问）
-  public-url: ${MINIO_PUBLIC_URL:http://47.120.9.131:7000}
+  public-url: ${MINIO_PUBLIC_URL:https://minio.xuke.uno}
 
