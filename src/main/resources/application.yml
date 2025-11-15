@@ -32,6 +32,8 @@ ai:
     # 图像编辑API地址
     url: https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis
 
+
+
 # 阿里云视觉智能配置
 aliyun:
   vision:
