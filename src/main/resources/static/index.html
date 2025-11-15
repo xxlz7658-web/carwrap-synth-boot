@@ -265,30 +265,10 @@
             <!-- 颜色选择 -->
             <div class="color-section">
                 <h3>选择车衣颜色</h3>
-                <div class="color-options">
-                    <div class="color-option" data-color="红色">
-                        <div class="color-preview" style="background: #e74c3c;"></div>
-                        <div class="color-name">红色</div>
-                    </div>
-                    <div class="color-option" data-color="蓝色">
-                        <div class="color-preview" style="background: #3498db;"></div>
-                        <div class="color-name">蓝色</div>
-                    </div>
-                    <div class="color-option" data-color="白色">
-                        <div class="color-preview" style="background: #ecf0f1;"></div>
-                        <div class="color-name">白色</div>
-                    </div>
-                    <div class="color-option" data-color="黑色">
-                        <div class="color-preview" style="background: #2c3e50;"></div>
-                        <div class="color-name">黑色</div>
-                    </div>
-                    <div class="color-option" data-color="银色">
-                        <div class="color-preview" style="background: linear-gradient(135deg, #bdc3c7, #95a5a6);"></div>
-                        <div class="color-name">银色</div>
-                    </div>
-                    <div class="color-option" data-color="金色">
-                        <div class="color-preview" style="background: linear-gradient(135deg, #f39c12, #e67e22);"></div>
-                        <div class="color-name">金色</div>
+                <div class="color-options" id="colorOptions">
+                    <!-- 配色选项将从后端动态加载 -->
+                    <div style="text-align: center; padding: 20px; color: #999;">
+                        正在加载配色选项...
                     </div>
                 </div>
             </div>
@@ -328,11 +308,56 @@
 
         const uploadBox = document.getElementById('uploadBox');
         const fileInput = document.getElementById('fileInput');
-        const colorOptions = document.querySelectorAll('.color-option');
+        const colorOptionsContainer = document.getElementById('colorOptions');
         const processBtn = document.getElementById('processBtn');
         const loading = document.getElementById('loading');
         const errorMessage = document.getElementById('errorMessage');
         const resultSection = document.getElementById('resultSection');
+
+        // 页面加载时获取配色列表
+        async function loadColors() {
+            try {
+                const response = await fetch('/api/color/list');
+                const data = await response.json();
+
+                if (data.colors && data.colors.length > 0) {
+                    // 清空加载提示
+                    colorOptionsContainer.innerHTML = '';
+
+                    // 渲染配色选项
+                    data.colors.forEach(color => {
+                        const option = document.createElement('div');
+                        option.className = 'color-option';
+                        option.dataset.color = color.colorName;
+
+                        option.innerHTML = `
+                            <div class="color-preview" style="background: ${color.colorCode};"></div>
+                            <div class="color-name">${color.colorName}</div>
+                        `;
+
+                        // 添加点击事件
+                        option.addEventListener('click', () => {
+                            document.querySelectorAll('.color-option').forEach(opt =>
+                                opt.classList.remove('selected')
+                            );
+                            option.classList.add('selected');
+                            selectedColor = color.colorName;
+                            checkCanProcess();
+                        });
+
+                        colorOptionsContainer.appendChild(option);
+                    });
+                } else {
+                    colorOptionsContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #c33;">暂无可用配色</div>';
+                }
+            } catch (error) {
+                console.error('加载配色失败:', error);
+                colorOptionsContainer.innerHTML = '<div style="text-align: center; padding: 20px; color: #c33;">加载配色失败，请刷新页面重试</div>';
+            }
+        }
+
+        // 页面加载时调用
+        loadColors();
 
         // 上传框点击事件
         uploadBox.addEventListener('click', () => {
@@ -377,15 +402,7 @@
             }
         });
 
-        // 颜色选择事件
-        colorOptions.forEach(option => {
-            option.addEventListener('click', () => {
-                colorOptions.forEach(opt => opt.classList.remove('selected'));
-                option.classList.add('selected');
-                selectedColor = option.dataset.color;
-                checkCanProcess();
-            });
-        });
+
 
         // 检查是否可以开始处理
         function checkCanProcess() {
@@ -408,10 +425,9 @@
                 // 构建表单数据
                 const formData = new FormData();
                 formData.append('file', selectedFile);
-                formData.append('color', selectedColor);
 
-                // 发送请求到新接口
-                const response = await fetch('/api/car/recolor', {
+                // 发送请求到智能换色接口（颜色参数在URL中）
+                const response = await fetch(`/api/car/recolor-smart?color=${encodeURIComponent(selectedColor)}`, {
                     method: 'POST',
                     body: formData
                 });

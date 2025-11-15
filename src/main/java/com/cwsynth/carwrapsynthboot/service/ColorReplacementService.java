@@ -53,8 +53,8 @@ public class ColorReplacementService {
     );
 
     /**
-     * 替换图像颜色
-     * 
+     * 替换图像颜色（使用预定义颜色映射）
+     *
      * @param originalImage 原始图像
      * @param maskBase64 mask图像的Base64编码（白色=需要换色的区域）
      * @param targetColor 目标颜色
@@ -69,8 +69,48 @@ public class ColorReplacementService {
 
         // 2. 获取颜色参数
         ColorParams colorParams = COLOR_MAP.getOrDefault(targetColor, new ColorParams(0.0f, 1.0f, 1.0f));
-        log.info("颜色参数：hueShift={}, satMul={}, valMul={}", 
+        log.info("颜色参数：hueShift={}, satMul={}, valMul={}",
             colorParams.hueShift, colorParams.saturationMul, colorParams.valueMul);
+
+        return replaceColorWithParams(originalImage, maskImage, colorParams);
+    }
+
+    /**
+     * 替换图像颜色（使用自定义HSV参数）
+     *
+     * @param originalImage 原始图像
+     * @param maskBase64 mask图像的Base64编码（白色=需要换色的区域）
+     * @param hueShift HSV色相偏移（0.0-1.0）
+     * @param saturationMul HSV饱和度倍数
+     * @param valueMul HSV明度倍数
+     * @return 换色后的图像
+     */
+    public BufferedImage replaceColorWithCustomParams(
+            BufferedImage originalImage,
+            String maskBase64,
+            float hueShift,
+            float saturationMul,
+            float valueMul) throws IOException {
+
+        log.info("开始颜色替换（自定义参数）：H={}, S={}, V={}", hueShift, saturationMul, valueMul);
+
+        // 1. 解码mask图像
+        byte[] maskBytes = Base64.getDecoder().decode(maskBase64);
+        BufferedImage maskImage = ImageIO.read(new ByteArrayInputStream(maskBytes));
+
+        // 2. 创建颜色参数
+        ColorParams colorParams = new ColorParams(hueShift, saturationMul, valueMul);
+
+        return replaceColorWithParams(originalImage, maskImage, colorParams);
+    }
+
+    /**
+     * 核心颜色替换方法
+     */
+    private BufferedImage replaceColorWithParams(
+            BufferedImage originalImage,
+            BufferedImage maskImage,
+            ColorParams colorParams) {
 
         // 3. 创建结果图像
         int width = originalImage.getWidth();

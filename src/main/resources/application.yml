@@ -8,6 +8,22 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
+  # 数据库配置（PostgreSQL）
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:47.120.9.131}:${DB_PORT:5432}/${DB_NAME:carwrap}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:xk20021104}
+    driver-class-name: org.postgresql.Driver
+
+# MyBatis Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
 # AI配置
 ai:
   dashscope:

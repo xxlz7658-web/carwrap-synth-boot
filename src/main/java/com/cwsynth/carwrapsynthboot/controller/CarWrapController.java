@@ -24,8 +24,44 @@ public class CarWrapController {
     private final CarRecolorService carRecolorService;
 
     /**
-     * 一键换色
-     * POST /api/car/recolor?color=哑光战斗灰
+     * 智能换色（推荐）
+     * POST /api/car/recolor-smart?color=红色
+     * form-data: file=car.jpg
+     *
+     * 使用通义千问VL识别原车颜色，从数据库获取HSV参数进行换色
+     *
+     * @param file 车辆图片文件
+     * @param color 目标颜色名称
+     * @return 换色后的图片URL
+     */
+    @PostMapping(value = "/recolor-smart", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Map<String, String> recolorSmart(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("color") String color) throws IOException {
+
+        log.info("收到智能换色请求，颜色: {}, 文件名: {}", color, file.getOriginalFilename());
+
+        // 创建临时文件
+        File tempFile = File.createTempFile("car_", ".jpg");
+        try {
+            // 保存上传的文件
+            file.transferTo(tempFile);
+
+            // 调用智能换色服务
+            String resultUrl = carRecolorService.recolorSmart(tempFile, color);
+
+            return Map.of("imageUrl", resultUrl);
+        } finally {
+            // 清理临时文件
+            if (tempFile.exists()) {
+                tempFile.delete();
+            }
+        }
+    }
+
+    /**
+     * 一键换色（传统模式）
+     * POST /api/car/recolor?color=红色
      * form-data: file=car.jpg
      *
      * @param file 车辆图片文件
