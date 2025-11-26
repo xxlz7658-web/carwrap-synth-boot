@@ -19,7 +19,7 @@ import java.nio.file.Files;
 @RequiredArgsConstructor
 public class CarRecolorService {
 
-    private final AliyunVisionService aliyunVisionService;
+    private final AliyunHDSegmentService aliyunHDSegmentService;
     private final ViapiFileService viapiFileService;
     private final ColorReplacementService colorReplacementService;
     private final MinioService minioService;
@@ -41,7 +41,7 @@ public class CarRecolorService {
 
         // 2. 调用阿里云视觉智能进行通用分割，获取mask
         log.info("调用阿里云通用分割...");
-        String maskBase64 = aliyunVisionService.segmentVehicle(ossImageUrl);
+        String maskBase64 = aliyunHDSegmentService.segmentVehicle(ossImageUrl);
 
         // 3. 读取原始图像
         log.info("读取原始图像...");
@@ -96,7 +96,7 @@ public class CarRecolorService {
 
             // 2. 调用阿里云视觉智能进行通用分割，获取mask
             log.info("调用阿里云通用分割获取车身蒙版...");
-            maskBase64 = aliyunVisionService.segmentVehicle(ossImageUrl);
+            maskBase64 = aliyunHDSegmentService.segmentVehicle(ossImageUrl);
         }
 
         // 3. 读取原始图像和纹理图像
@@ -152,7 +152,7 @@ public class CarRecolorService {
 
         // 2. 调用阿里云视觉智能进行通用分割，获取mask
         log.info("调用阿里云通用分割...");
-        String maskBase64 = aliyunVisionService.segmentVehicle(ossImageUrl);
+        String maskBase64 = aliyunHDSegmentService.segmentVehicle(ossImageUrl);
 
         log.info("车辆蒙版生成完成");
         return maskBase64;
