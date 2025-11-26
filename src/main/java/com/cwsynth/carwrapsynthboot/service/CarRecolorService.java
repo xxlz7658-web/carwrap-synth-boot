@@ -45,7 +45,7 @@ public class CarRecolorService {
     public String recolorWithTexture(File imageFile, File textureFile, String colorPrompt) {
         log.info("开始应用车辆纹理（豆包AI），原图: {}, 纹理: {}, 颜色: {}",
                 imageFile.getName(), textureFile.getName(), colorPrompt);
-        return doubaoImageService.generateTexturedImage(imageFile, textureFile, colorPrompt);
+        return doubaoImageService.generateTexturedImage(imageFile, textureFile, colorPrompt, "全车车身");
     }
 
     /**
