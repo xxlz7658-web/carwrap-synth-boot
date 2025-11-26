@@ -8,20 +8,16 @@ spring:
       max-file-size: 10MB
       max-request-size: 10MB
 
-# AI配置
-ai:
-  dashscope:
-    # 通义万相API Key
-    key: ${DASHSCOPE_KEY:sk-f097298fde0e42c7aeddf69a6d0be23b}
-    # 图像编辑API地址
-    url: https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis
-
-# 阿里云视觉智能配置
-aliyun:
-  vision:
-    # 使用与DashScope相同的AccessKey
-    access-key-id: ${ALIYUN_ACCESS_KEY_ID:LTAI5tDA6BeFdaXuf4ww83Ny}
-    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET:2B4t0rF8HWq79evnNq5tYK5XrGOcyC}
+# 阿里云配置（已废弃，不再使用）
+#ai:
+#  dashscope:
+#    key: ${DASHSCOPE_KEY:}
+#    url: https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis
+#
+#aliyun:
+#  vision:
+#    access-key-id: ${ALIYUN_ACCESS_KEY_ID:}
+#    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET:}
 
 # MinIO配置
 minio:
@@ -31,4 +27,13 @@ minio:
   bucket-name: ${MINIO_BUCKET:car-images}
   # 公开访问URL前缀（如果MinIO配置了反向代理或公网访问）
   public-url: ${MINIO_PUBLIC_URL:http://47.120.9.131:7000}
+
+# 豆包AI配置
+doubao:
+  # 豆包API密钥
+  api-key: ${DOUBAO_API_KEY:6d3f4977-b1b4-401e-9dfe-681d467c911d}
+  # 豆包图像生成API地址
+  api-url: ${DOUBAO_API_URL:https://ark.cn-beijing.volces.com/api/v3/images/generations}
+  # 模型ID
+  model: ${DOUBAO_MODEL:doubao-seedream-4-0-250828}
 
