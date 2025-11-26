@@ -24,6 +24,14 @@ public class CarWrapController {
     private final CarRecolorService carRecolorService;
 
     /**
+     * 健康检查
+     */
+    @GetMapping("/health")
+    public Map<String, String> health() {
+        return Map.of("status", "ok", "message", "服务正常运行");
+    }
+
+    /**
      * 一键换色
      * POST /api/car/recolor?color=哑光战斗灰
      * form-data: file=car.jpg
