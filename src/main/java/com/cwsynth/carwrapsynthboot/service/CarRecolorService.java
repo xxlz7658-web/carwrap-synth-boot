@@ -39,13 +39,14 @@ public class CarRecolorService {
      * @param imageFile   车辆图片文件
      * @param textureFile 纹理/贴图文件
      * @param colorPrompt 颜色描述（可选）
+     * @param position    贴纸位置（可选）
      * @return 应用纹理后的图片URL
      */
     @SneakyThrows
-    public String recolorWithTexture(File imageFile, File textureFile, String colorPrompt) {
-        log.info("开始应用车辆纹理（豆包AI），原图: {}, 纹理: {}, 颜色: {}",
-                imageFile.getName(), textureFile.getName(), colorPrompt);
-        return doubaoImageService.generateTexturedImage(imageFile, textureFile, colorPrompt, "全车车身");
+    public String recolorWithTexture(File imageFile, File textureFile, String colorPrompt, String position) {
+        log.info("开始应用车辆纹理（豆包AI），原图: {}, 纹理: {}, 颜色: {}, 位置: {}",
+                imageFile.getName(), textureFile.getName(), colorPrompt, position);
+        return doubaoImageService.generateTexturedImage(imageFile, textureFile, colorPrompt, position);
     }
 
     /**

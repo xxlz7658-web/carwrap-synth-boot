@@ -68,21 +68,23 @@ public class CarWrapController {
     /**
      * 为车辆应用纹理贴图（使用豆包AI）
      * POST /api/car/recolor-with-texture
-     * form-data: image=car.jpg, texture=texture.png, color=红色（可选）
+     * form-data: image=car.jpg, texture=texture.png, color=红色（可选）, position=引擎盖（可选）
      *
      * @param imageFile   车辆图片文件
      * @param textureFile 纹理/贴图文件
      * @param color       颜色描述（可选）
+     * @param position    贴纸位置（可选）：全车车身、引擎盖、车门、车顶、引擎盖+车门等
      * @return 应用纹理后的图片URL
      */
     @PostMapping(value = "/recolor-with-texture", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, String> recolorWithTexture(
             @RequestParam("image") MultipartFile imageFile,
             @RequestParam("texture") MultipartFile textureFile,
-            @RequestParam(value = "color", required = false) String color) throws IOException {
+            @RequestParam(value = "color", required = false) String color,
+            @RequestParam(value = "position", required = false, defaultValue = "全车车身") String position) throws IOException {
 
-        log.info("收到纹理贴图请求（豆包AI）, 车辆: {}, 纹理: {}, 颜色: {}",
-                imageFile.getOriginalFilename(), textureFile.getOriginalFilename(), color);
+        log.info("收到纹理贴图请求（豆包AI）, 车辆: {}, 纹理: {}, 颜色: {}, 位置: {}",
+                imageFile.getOriginalFilename(), textureFile.getOriginalFilename(), color, position);
 
         File tempImageFile = File.createTempFile("car_", ".jpg");
         File tempTextureFile = File.createTempFile("texture_", ".png");
@@ -91,7 +93,7 @@ public class CarWrapController {
             imageFile.transferTo(tempImageFile);
             textureFile.transferTo(tempTextureFile);
 
-            String resultUrl = carRecolorService.recolorWithTexture(tempImageFile, tempTextureFile, color);
+            String resultUrl = carRecolorService.recolorWithTexture(tempImageFile, tempTextureFile, color, position);
 
             return Map.of("imageUrl", resultUrl);
         } finally {

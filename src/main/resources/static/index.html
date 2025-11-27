@@ -370,6 +370,21 @@
                 </div>
             </div>
 
+            <!-- 贴纸位置选择 -->
+            <div class="color-section" id="positionSection" style="display: none; margin-top: 30px; padding: 25px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 15px; box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);">
+                <h3 style="color: white; margin-bottom: 15px; font-size: 1.3em;">📍 选择贴纸位置</h3>
+                <select id="positionSelect" style="width: 100%; padding: 15px; font-size: 1.1em; border: 3px solid white; border-radius: 10px; background: white; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                    <option value="全车车身">🚗 全车车身</option>
+                    <option value="引擎盖">🔧 引擎盖</option>
+                    <option value="车门">🚪 车门</option>
+                    <option value="车顶">🏔️ 车顶</option>
+                    <option value="引擎盖+车门">🎯 引擎盖+车门</option>
+                    <option value="前保险杠">🛡️ 前保险杠</option>
+                    <option value="后备箱">📦 后备箱</option>
+                </select>
+                <p style="color: white; margin-top: 15px; font-size: 0.95em; opacity: 0.9;">💡 选择贴纸要应用的车身位置</p>
+            </div>
+
             <!-- 蒙版编辑器 -->
             <div class="mask-editor-section" id="maskEditorSection">
                 <h3>🎨 编辑贴膜区域（可选）</h3>
@@ -418,6 +433,7 @@
         let selectedFile = null;
         let selectedColor = null;
         let selectedTextureFile = null;
+        let selectedPosition = '全车车身'; // 默认位置
         let imageCanvas, drawingCanvas, ctx, drawing = false, currentTool = 'pen';
         let customMaskBase64 = null; // 存储自定义蒙版
 
@@ -433,6 +449,8 @@
         const textureUploadBox = document.getElementById('textureUploadBox');
         const textureFileInput = document.getElementById('textureFileInput');
         const applyTextureBtn = document.getElementById('applyTextureBtn');
+        const positionSection = document.getElementById('positionSection');
+        const positionSelect = document.getElementById('positionSelect');
 
         // 蒙版编辑器相关 DOM 元素
         const maskEditorSection = document.getElementById('maskEditorSection');
@@ -508,8 +526,14 @@
                     <p><strong>✓ 已选择: ${file.name}</strong></p>
                     <p style="font-size: 0.9em; color: #999; margin-top: 10px;">点击重新选择</p>
                 `;
+                positionSection.style.display = 'block'; // 显示位置选择
                 checkCanProcess();
             }
+        });
+
+        // 位置选择事件
+        positionSelect.addEventListener('change', (e) => {
+            selectedPosition = e.target.value;
         });
 
         // 新增：贴图拖拽上传
@@ -533,6 +557,7 @@
                     <p><strong>✓ 已选择: ${file.name}</strong></p>
                     <p style="font-size: 0.9em; color: #999; margin-top: 10px;">点击重新选择</p>
                 `;
+                positionSection.style.display = 'block'; // 显示位置选择
                 checkCanProcess();
             }
         });
@@ -733,10 +758,7 @@
                 if (selectedColor) {
                     formData.append('color', selectedColor);
                 }
-                // 如果有自定义蒙版，添加到请求中
-                if (customMaskBase64) {
-                    formData.append('mask', customMaskBase64);
-                }
+                formData.append('position', selectedPosition); // 添加位置参数
 
                 const response = await fetch('/api/car/recolor-with-texture', {
                     method: 'POST',
