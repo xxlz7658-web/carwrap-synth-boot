@@ -103,19 +103,6 @@
                 <version>${minio.version}</version>
             </dependency>
 
-            <!-- 阿里云视觉智能SDK -->
-            <dependency>
-                <groupId>com.aliyun</groupId>
-                <artifactId>imageseg20191230</artifactId>
-                <version>${aliyun-imageseg.version}</version>
-            </dependency>
-
-            <!-- 阿里云VIAPI工具 -->
-            <dependency>
-                <groupId>com.aliyun</groupId>
-                <artifactId>viapi-utils</artifactId>
-                <version>${aliyun-viapi.version}</version>
-            </dependency>
 
             <!-- Apache HttpClient 5 -->
             <dependency>

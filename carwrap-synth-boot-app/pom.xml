@@ -77,18 +77,6 @@
             <artifactId>minio</artifactId>
         </dependency>
 
-        <!-- 阿里云视觉智能SDK -->
-        <dependency>
-            <groupId>com.aliyun</groupId>
-            <artifactId>imageseg20191230</artifactId>
-        </dependency>
-
-        <!-- 阿里云VIAPI工具 -->
-        <dependency>
-            <groupId>com.aliyun</groupId>
-            <artifactId>viapi-utils</artifactId>
-        </dependency>
-
         <!-- Apache HttpClient 5 -->
         <dependency>
             <groupId>org.apache.httpcomponents.client5</groupId>
