@@ -118,10 +118,71 @@ INSERT INTO `texture_position` (`position_name`, `position_description`, `sort_o
 ('前保险杠', '在车辆前保险杠位置贴图，包括前脸下部区域，适合小面积装饰或品牌标识展示', 6, 0, 1),
 ('后保险杠', '在车辆后保险杠位置贴图，包括后部下方区域，与前保险杠呼应形成整体设计', 7, 0, 1);
 
+-- =============================================
+-- 视频描述模板表（管理后台维护）
+-- =============================================
+CREATE TABLE IF NOT EXISTS `video_prompt` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '模板ID',
+    `prompt_name` VARCHAR(100) NOT NULL COMMENT '模板名称',
+    `prompt_text` TEXT NOT NULL COMMENT '提示词文本（用于AI生成）',
+    `resolution` VARCHAR(20) DEFAULT '1080p' COMMENT '分辨率：720p/1080p',
+    `duration` INT DEFAULT 5 COMMENT '视频时长（秒）：5/10',
+    `camera_fixed` TINYINT(1) DEFAULT 0 COMMENT '镜头是否固定：0-否，1-是',
+    `watermark` TINYINT(1) DEFAULT 1 COMMENT '是否添加水印：0-否，1-是',
+    `preview_image` VARCHAR(255) DEFAULT NULL COMMENT '预览图URL',
+    `sort_order` INT DEFAULT 0 COMMENT '排序序号',
+    `is_hot` TINYINT(1) DEFAULT 0 COMMENT '是否热门：0-否，1-是',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `status` TINYINT(1) DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
+    `deleted` TINYINT(1) DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_status` (`status`) COMMENT '状态索引',
+    KEY `idx_sort_order` (`sort_order`) COMMENT '排序索引',
+    KEY `idx_is_hot` (`is_hot`) COMMENT '热门索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频描述模板表';
+
+-- =============================================
+-- 视频生成记录表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `video_generation` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '记录ID',
+    `user_id` BIGINT(20) NOT NULL COMMENT '用户ID',
+    `prompt_id` BIGINT(20) DEFAULT NULL COMMENT '使用的模板ID',
+    `task_id` VARCHAR(100) DEFAULT NULL COMMENT '豆包任务ID',
+    `source_image` VARCHAR(500) NOT NULL COMMENT '原始图片URL',
+    `prompt_text` TEXT NOT NULL COMMENT '实际使用的提示词',
+    `video_url` VARCHAR(500) DEFAULT NULL COMMENT '生成的视频URL',
+    `thumbnail_url` VARCHAR(500) DEFAULT NULL COMMENT '视频缩略图URL',
+    `resolution` VARCHAR(20) DEFAULT '1080p' COMMENT '分辨率',
+    `duration` INT DEFAULT 5 COMMENT '视频时长（秒）',
+    `generation_status` TINYINT(1) DEFAULT 0 COMMENT '生成状态：0-处理中，1-成功，2-失败',
+    `error_message` VARCHAR(500) DEFAULT NULL COMMENT '错误信息',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `deleted` TINYINT(1) DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`) COMMENT '用户ID索引',
+    KEY `idx_task_id` (`task_id`) COMMENT '任务ID索引',
+    KEY `idx_generation_status` (`generation_status`) COMMENT '生成状态索引',
+    KEY `idx_create_time` (`create_time`) COMMENT '创建时间索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频生成记录表';
+
+-- 初始化视频描述模板数据
+INSERT INTO `video_prompt` (`prompt_name`, `prompt_text`, `resolution`, `duration`, `camera_fixed`, `watermark`, `sort_order`, `is_hot`, `status`) VALUES
+('城市街道穿梭', '汽车在繁华的城市街道上行驶，霓虹灯光闪烁，高楼大厦倒影在车身上，展现都市夜景的魅力', '1080p', 5, 0, 1, 1, 1, 1),
+('海滨公路驰骋', '汽车沿着海滨公路行驶，阳光明媚，海浪拍打礁石，展现自由驰骋的快感', '1080p', 5, 0, 1, 2, 1, 1),
+('山间蜿蜒前行', '汽车在山间蜿蜒的公路上行驶，两侧是郁郁葱葱的树林，远处是连绵的山峰', '1080p', 5, 0, 1, 3, 1, 1),
+('360度环绕展示', '镜头围绕静止的汽车360度旋转，展示车身各个角度的细节和光泽', '1080p', 5, 0, 1, 4, 1, 1),
+('雨中行驶', '汽车在雨中行驶，雨滴落在车身上，路面倒影着车灯的光芒，氛围感十足', '1080p', 5, 0, 1, 5, 0, 1),
+('日落剪影', '汽车停在开阔地带，夕阳西下，金色阳光洒在车身上，形成美丽的剪影效果', '1080p', 5, 1, 1, 6, 0, 1),
+('隧道光影', '汽车穿越隧道，灯光在车身上形成流动的光影效果，科技感十足', '1080p', 5, 0, 1, 7, 0, 1);
+
 -- 完成提示
 SELECT '数据库初始化完成！' AS message;
 SELECT '默认管理员账号：admin' AS username;
 SELECT '默认密码：admin123' AS password;
 SELECT '已初始化10种车衣颜色' AS colors;
 SELECT '已初始化7种贴图位置' AS positions;
+SELECT '已初始化7种视频描述模板' AS video_prompts;
 
