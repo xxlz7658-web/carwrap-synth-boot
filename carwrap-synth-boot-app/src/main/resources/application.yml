@@ -85,3 +85,22 @@ aliyun:
     sign-name: ${ALIYUN_SMS_SIGN_NAME:车衣换色}
     template-code: ${ALIYUN_SMS_TEMPLATE_CODE:SMS_123456789}
 
+# Knife4j 接口文档配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: '小程序端API'
+      paths-to-match: '/**'
+      packages-to-scan: com.cwsynth.carwrapsynthboot.controller
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+    swagger-model-name: 实体类列表
+

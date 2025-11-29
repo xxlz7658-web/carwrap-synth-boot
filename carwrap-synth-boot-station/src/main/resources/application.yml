@@ -57,3 +57,22 @@ jwt:
   secret-key: ${JWT_SECRET_KEY:carwrap-synth-boot-station-secret-key-2024-please-change-in-production}
   expiration: ${JWT_EXPIRATION:28800000} # 8小时（毫秒）
 
+# Knife4j 接口文档配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: '管理后台API'
+      paths-to-match: '/**'
+      packages-to-scan: com.cwsynth.carwrapsynthboot.controller
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+    swagger-model-name: 实体类列表
+
