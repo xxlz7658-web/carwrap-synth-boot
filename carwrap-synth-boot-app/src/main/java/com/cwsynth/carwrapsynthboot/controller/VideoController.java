@@ -65,7 +65,7 @@ public class VideoController {
             @PathVariable Long id) {
         VideoPromptVO prompt = videoPromptService.getPromptById(id);
         if (prompt == null) {
-            return Result.fail("模板不存在");
+            return Result.error("模板不存在");
         }
         return Result.success(prompt);
     }
