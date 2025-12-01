@@ -38,15 +38,17 @@ public class DoubaoVideoService {
 
     public DoubaoVideoService(MinioService minioService) {
         this.minioService = minioService;
-        this.initArkService();
     }
 
     /**
-     * 初始化ArkService
+     * 初始化ArkService（延迟初始化，确保apiKey已被注入）
      */
-    private synchronized void initArkService() {
+    private synchronized void ensureArkServiceInitialized() {
         if (this.arkService == null) {
             log.info("初始化ArkService");
+            if (apiKey == null || apiKey.isEmpty()) {
+                throw new RuntimeException("豆包API密钥未配置，请检查DOUBAO_API_KEY环境变量或配置文件");
+            }
             ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
             Dispatcher dispatcher = new Dispatcher();
             this.arkService = ArkService.builder()
@@ -69,6 +71,9 @@ public class DoubaoVideoService {
     public String submitVideoTask(File imageFile, String prompt, String resolution, Integer duration) {
         try {
             log.info("提交视频生成任务，提示词: {}，分辨率: {}，时长: {}秒", prompt, resolution, duration);
+
+            // 确保ArkService已初始化
+            ensureArkServiceInitialized();
 
             // 读取图片为Base64
             byte[] imageBytes = Files.readAllBytes(imageFile.toPath());
@@ -123,6 +128,9 @@ public class DoubaoVideoService {
         try {
             log.info("查询视频生成任务状态，任务ID: {}", taskId);
 
+            // 确保ArkService已初始化
+            ensureArkServiceInitialized();
+
             // 构建查询请求
             GetContentGenerationTaskRequest request = GetContentGenerationTaskRequest.builder()
                     .taskId(taskId)
@@ -142,7 +150,6 @@ public class DoubaoVideoService {
             if ("succeeded".equalsIgnoreCase(response.getStatus())) {
                 if (response.getContent() != null) {
                     result.setVideoUrl(response.getContent().getVideoUrl());
-                    result.setCoverImageUrl(response.getContent().getCoverImageUrl());
                 }
             } else if ("failed".equalsIgnoreCase(response.getStatus())) {
                 result.setErrorMessage(response.getError() != null ? response.getError().getMessage() : "不明失败原因");
@@ -178,12 +185,13 @@ public class DoubaoVideoService {
         try {
             log.info("开始下载视频: {}", videoUrl);
 
-            try (okhttp3.OkHttpClient httpClient = new okhttp3.OkHttpClient()) {
-                okhttp3.Request request = new okhttp3.Request.Builder()
-                        .url(videoUrl)
-                        .build();
+            okhttp3.OkHttpClient httpClient = new okhttp3.OkHttpClient();
+            okhttp3.Request request = new okhttp3.Request.Builder()
+                    .url(videoUrl)
+                    .build();
 
-                okhttp3.Response response = httpClient.newCall(request).execute();
+            okhttp3.Response response = httpClient.newCall(request).execute();
+            try {
                 if (!response.isSuccessful()) {
                     throw new RuntimeException("下载视频失败，状态码: " + response.code());
                 }
@@ -205,7 +213,8 @@ public class DoubaoVideoService {
 
                 log.info("视频上传成功: {}", resultUrl);
                 return resultUrl;
-
+            } finally {
+                response.close();
             }
 
         } catch (Exception e) {
