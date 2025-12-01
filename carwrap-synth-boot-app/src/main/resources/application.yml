@@ -58,7 +58,7 @@ minio:
   access-key: ${MINIO_ACCESS_KEY:minioadmin}
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
   bucket-name: ${MINIO_BUCKET:car-images}
-  public-url: ${MINIO_PUBLIC_URL:http://47.120.9.131:7000}
+  public-url: ${MINIO_PUBLIC_URL:https://minio.xuke.uno}
 
 # 豆包AI配置
 doubao:
