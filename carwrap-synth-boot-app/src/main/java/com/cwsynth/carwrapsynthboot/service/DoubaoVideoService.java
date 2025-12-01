@@ -171,7 +171,8 @@ public class DoubaoVideoService {
         sb.append("  --resolution ").append(resolution != null ? resolution : "1080p");
         sb.append("  --duration ").append(duration != null ? duration : 5);
         sb.append("  --camerafixed false");
-        sb.append("  --watermark true");
+        // 去掉水印：watermark false
+        sb.append("  --watermark false");
         return sb.toString();
     }
 
@@ -202,9 +203,9 @@ public class DoubaoVideoService {
                 File tempFile = File.createTempFile("video_", ".mp4");
                 Files.write(tempFile.toPath(), videoBytes);
 
-                // 上传到MinIO
+                // 上传到MinIO（指定为video/mp4以便在线预览）
                 String objectName = "videos/" + System.currentTimeMillis() + ".mp4";
-                String resultUrl = minioService.uploadFile(tempFile, objectName);
+                String resultUrl = minioService.uploadFile(tempFile, objectName, "video/mp4");
 
                 // 清理临时文件
                 if (!tempFile.delete()) {

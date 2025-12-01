@@ -57,22 +57,39 @@ public class MinioService {
      * @return 公开访问URL
      */
     public String uploadFile(File file, String objectName) throws IOException, MinioException, NoSuchAlgorithmException, InvalidKeyException {
+        return uploadFile(file, objectName, null);
+    }
+
+    /**
+     * 上传文件到MinIO（指定Content-Type）
+     *
+     * @param file 本地文件
+     * @param objectName 对象名称（文件在MinIO中的路径）
+     * @param contentType 文件类型（为null时自动判断）
+     * @return 公开访问URL
+     */
+    public String uploadFile(File file, String objectName, String contentType) throws IOException, MinioException, NoSuchAlgorithmException, InvalidKeyException {
         try (InputStream inputStream = new FileInputStream(file)) {
             log.info("开始上传文件到MinIO: {}", objectName);
 
-            // 上传文件
+            // 确定Content-Type
+            if (contentType == null || contentType.isEmpty()) {
+                contentType = getContentType(file.getName());
+            }
+
+            // ... existing code ...
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucketName)
                             .object(objectName)
                             .stream(inputStream, file.length(), -1)
-                            .contentType(getContentType(file.getName()))
+                            .contentType(contentType)
                             .build()
             );
 
             // 构建公开访问URL
             String url = publicUrl + "/" + bucketName + "/" + objectName;
-            log.info("文件上传成功，URL: {}", url);
+            log.info("文件上传成功，Content-Type: {}, URL: {}", contentType, url);
             return url;
         }
     }
@@ -81,7 +98,15 @@ public class MinioService {
      * 根据文件名获取Content-Type
      */
     private String getContentType(String fileName) {
-        if (fileName.endsWith(".png")) {
+        if (fileName.endsWith(".mp4")) {
+            return "video/mp4";
+        } else if (fileName.endsWith(".mpeg")) {
+            return "video/mpeg";
+        } else if (fileName.endsWith(".webm")) {
+            return "video/webm";
+        } else if (fileName.endsWith(".mkv")) {
+            return "video/x-matroska";
+        } else if (fileName.endsWith(".png")) {
             return "image/png";
         } else if (fileName.endsWith(".jpg") || fileName.endsWith(".jpeg")) {
             return "image/jpeg";
