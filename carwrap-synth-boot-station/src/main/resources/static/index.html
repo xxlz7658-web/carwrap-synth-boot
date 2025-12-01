@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - 车衣换色系统</title>
+    <link rel="stylesheet" href="css/admin-style.css">
+</head>
+<body>
+    <div class="admin-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🚗 车衣管理</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" onclick="showPage('dashboard')">
+                    <span class="icon">📊</span>
+                    <span>仪表板</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('colors')">
+                    <span class="icon">🎨</span>
+                    <span>颜色管理</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('positions')">
+                    <span class="icon">📍</span>
+                    <span>位置管理</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('templates')">
+                    <span class="icon">🎬</span>
+                    <span>视频模板</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('videos')">
+                    <span class="icon">📹</span>
+                    <span>生成记录</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn-logout" onclick="logout()">退出登录</button>
+            </div>
+        </aside>
+
+        <!-- 主内容区域 -->
+        <main class="main-admin">
+            <!-- 顶部栏 -->
+            <header class="admin-header">
+                <div class="header-left">
+                    <h1 id="pageTitle">仪表板</h1>
+                </div>
+                <div class="header-right">
+                    <div class="user-info">
+                        <span id="adminName">管理员</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 页面内容 -->
+            <div class="admin-content">
+                <!-- 仪表板页面 -->
+                <div id="dashboard" class="page-content active">
+                    <h2>仪表板</h2>
+                    <div class="dashboard-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalColors">0</div>
+                            <div class="stat-label">总颜色数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalPositions">0</div>
+                            <div class="stat-label">总位置数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalTemplates">0</div>
+                            <div class="stat-label">总模板数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalVideos">0</div>
+                            <div class="stat-label">视频生成总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="successVideos">0</div>
+                            <div class="stat-label">成功视频数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="successRate">0%</div>
+                            <div class="stat-label">成功率</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 颜色管理页面 -->
+                <div id="colors" class="page-content">
+                    <div class="page-header">
+                        <h2>颜色管理</h2>
+                        <button class="btn-primary" onclick="showAddColorForm()">+ 新增颜色</button>
+                    </div>
+
+                    <div class="filters">
+                        <input type="text" id="colorKeyword" placeholder="搜索颜色" onkeyup="searchColors()">
+                        <select id="colorStatus" onchange="filterColors()">
+                            <option value="">-- 全部状态 --</option>
+                            <option value="1">启用</option>
+                            <option value="0">禁用</option>
+                        </select>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>颜色名称</th>
+                                <th>颜色代码</th>
+                                <th>描述</th>
+                                <th>热门</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="colorsTableBody">
+                            <tr><td colspan="7" class="loading">加载中...</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="pagination" id="colorPagination"></div>
+                </div>
+
+                <!-- 位置管理页面 -->
+                <div id="positions" class="page-content">
+                    <div class="page-header">
+                        <h2>位置管理</h2>
+                        <button class="btn-primary" onclick="showAddPositionForm()">+ 新增位置</button>
+                    </div>
+
+                    <div class="filters">
+                        <input type="text" id="positionKeyword" placeholder="搜索位置" onkeyup="searchPositions()">
+                        <select id="positionStatus" onchange="filterPositions()">
+                            <option value="">-- 全部状态 --</option>
+                            <option value="1">启用</option>
+                            <option value="0">禁用</option>
+                        </select>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>位置名称</th>
+                                <th>描述</th>
+                                <th>热门</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positionsTableBody">
+                            <tr><td colspan="6" class="loading">加载中...</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="pagination" id="positionPagination"></div>
+                </div>
+
+                <!-- 视频模板页面 -->
+                <div id="templates" class="page-content">
+                    <div class="page-header">
+                        <h2>视频模板管理</h2>
+                        <button class="btn-primary" onclick="showAddTemplateForm()">+ 新增模板</button>
+                    </div>
+
+                    <div class="filters">
+                        <input type="text" id="templateKeyword" placeholder="搜索模板" onkeyup="searchTemplates()">
+                        <select id="templateStatus" onchange="filterTemplates()">
+                            <option value="">-- 全部状态 --</option>
+                            <option value="1">启用</option>
+                            <option value="0">禁用</option>
+                        </select>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>模板名称</th>
+                                <th>提示词</th>
+                                <th>热门</th>
+                                <th>排序</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="templatesTableBody">
+                            <tr><td colspan="7" class="loading">加载中...</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="pagination" id="templatePagination"></div>
+                </div>
+
+                <!-- 生成记录页面 -->
+                <div id="videos" class="page-content">
+                    <div class="page-header">
+                        <h2>视频生成记录</h2>
+                    </div>
+
+                    <div class="filters">
+                        <input type="number" id="videoUserId" placeholder="用户ID">
+                        <select id="videoStatus">
+                            <option value="">-- 全部状态 --</option>
+                            <option value="0">处理中</option>
+                            <option value="1">成功</option>
+                            <option value="2">失败</option>
+                        </select>
+                        <button class="btn-secondary" onclick="filterVideos()">搜索</button>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户ID</th>
+                                <th>模板</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="videosTableBody">
+                            <tr><td colspan="6" class="loading">加载中...</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="pagination" id="videoPagination"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 模态框 -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">表单</h2>
+                <button class="btn-close" onclick="closeModal()">×</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loadingSpinner" class="loading-spinner" style="display:none;">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="toast" class="toast"></div>
+
+    <script src="js/admin-config.js"></script>
+    <script src="js/admin-api.js"></script>
+    <script src="js/admin-utils.js"></script>
+    <script src="js/admin-app.js"></script>
+</body>
+</html>

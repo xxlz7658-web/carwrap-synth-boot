@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车衣换色系统 - 小程序应用</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 导航菜单 -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <h1 class="logo">🚗 车衣换色</h1>
+                <div class="nav-links">
+                    <a href="#" class="nav-link active" onclick="showTab('home')">首页</a>
+                    <a href="#" class="nav-link" onclick="showTab('recolor')">一键换色</a>
+                    <a href="#" class="nav-link" onclick="showTab('texture')">贴纸应用</a>
+                    <a href="#" class="nav-link" onclick="showTab('video')">视频生成</a>
+                    <a href="#" class="nav-link" onclick="showTab('profile')">个人中心</a>
+                    <button class="btn-logout" onclick="logout()">退出登录</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主容器 -->
+        <main class="main-content">
+            <!-- 首页 -->
+            <section id="home" class="tab-content active">
+                <div class="welcome-section">
+                    <h2>欢迎来到车衣换色系统</h2>
+                    <p>一键换色、贴纸应用、视频生成，让你的爱车焕然一新！</p>
+                    <div class="feature-grid">
+                        <div class="feature-card" onclick="showTab('recolor')">
+                            <div class="feature-icon">🎨</div>
+                            <h3>一键换色</h3>
+                            <p>使用AI技术，一键为您的车衣换上喜爱的颜色</p>
+                        </div>
+                        <div class="feature-card" onclick="showTab('texture')">
+                            <div class="feature-icon">✨</div>
+                            <h3>贴纸应用</h3>
+                            <p>将喜爱的纹理贴图应用到车身任意位置</p>
+                        </div>
+                        <div class="feature-card" onclick="showTab('video')">
+                            <div class="feature-icon">🎬</div>
+                            <h3>视频生成</h3>
+                            <p>生成动态展示视频，展现您的个性定制</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 一键换色 -->
+            <section id="recolor" class="tab-content">
+                <div class="form-container">
+                    <h2>一键换色</h2>
+                    <div class="recolor-wrapper">
+                        <div class="recolor-form">
+                            <div class="form-group">
+                                <label>选择颜色：</label>
+                                <div id="colorList" class="color-grid">
+                                    <div class="loading">加载中...</div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>上传车辆图片：</label>
+                                <div class="file-upload">
+                                    <input type="file" id="carImageInput" accept="image/*" onchange="handleImageSelect(event)">
+                                    <div class="upload-box" id="uploadBox">
+                                        <p>点击选择图片或拖放图片到此区域</p>
+                                        <p class="upload-hint">支持 JPG、PNG 格式</p>
+                                    </div>
+                                </div>
+                                <div id="selectedImage" class="selected-image" style="display:none;">
+                                    <img id="previewImage" src="" alt="预览">
+                                    <button class="btn-remove" onclick="removeImage()">更换图片</button>
+                                </div>
+                            </div>
+                            <button class="btn-primary" onclick="recolorImage()">开始换色</button>
+                        </div>
+                        <div class="recolor-result" id="recolorResult" style="display:none;">
+                            <h3>换色结果</h3>
+                            <img id="resultImage" src="" alt="换色结果">
+                            <div id="resultInfo" class="result-info"></div>
+                            <button class="btn-secondary" onclick="resetRecolor()">重新选择</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 贴纸应用 -->
+            <section id="texture" class="tab-content">
+                <div class="form-container">
+                    <h2>贴纸应用</h2>
+                    <div class="texture-wrapper">
+                        <div class="texture-form">
+                            <div class="form-group">
+                                <label>选择贴图位置：</label>
+                                <div id="positionList" class="position-grid">
+                                    <div class="loading">加载中...</div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>上传车辆图片：</label>
+                                <div class="file-upload">
+                                    <input type="file" id="textureCarImageInput" accept="image/*" onchange="handleTextureCarImageSelect(event)">
+                                    <div class="upload-box" id="textureCarUploadBox">
+                                        <p>点击选择图片或拖放图片到此区域</p>
+                                        <p class="upload-hint">支持 JPG、PNG 格式</p>
+                                    </div>
+                                </div>
+                                <div id="textureCarSelectedImage" class="selected-image" style="display:none;">
+                                    <img id="textureCarPreviewImage" src="" alt="预览">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>上传纹理贴图：</label>
+                                <div class="file-upload">
+                                    <input type="file" id="textureInput" accept="image/*" onchange="handleTextureSelect(event)">
+                                    <div class="upload-box" id="textureUploadBox">
+                                        <p>点击选择贴图或拖放贴图到此区域</p>
+                                        <p class="upload-hint">支持 PNG 格式（带透明度）</p>
+                                    </div>
+                                </div>
+                                <div id="textureSelectedImage" class="selected-image" style="display:none;">
+                                    <img id="texturePreviewImage" src="" alt="预览">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>选择颜色（可选）：</label>
+                                <div id="textureColorList" class="color-grid">
+                                    <div class="loading">加载中...</div>
+                                </div>
+                            </div>
+                            <button class="btn-primary" onclick="applyTexture()">应用贴图</button>
+                        </div>
+                        <div class="texture-result" id="textureResult" style="display:none;">
+                            <h3>贴图结果</h3>
+                            <img id="textureResultImage" src="" alt="贴图结果">
+                            <div id="textureResultInfo" class="result-info"></div>
+                            <button class="btn-secondary" onclick="resetTexture()">重新选择</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 视频生成 -->
+            <section id="video" class="tab-content">
+                <div class="form-container">
+                    <h2>视频生成</h2>
+                    <div class="video-wrapper">
+                        <div class="video-templates">
+                            <h3>热门模板</h3>
+                            <div id="hotTemplates" class="template-grid">
+                                <div class="loading">加载中...</div>
+                            </div>
+                        </div>
+                        <div class="video-form">
+                            <h3>生成视频</h3>
+                            <div class="form-group">
+                                <label>选择模板：</label>
+                                <select id="promptSelect" class="form-control">
+                                    <option value="">-- 请选择模板 --</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>上传图片：</label>
+                                <div class="file-upload">
+                                    <input type="file" id="videoImageInput" accept="image/*" onchange="handleVideoImageSelect(event)">
+                                    <div class="upload-box" id="videoUploadBox">
+                                        <p>点击选择图片或拖放图片到此区域</p>
+                                        <p class="upload-hint">建议上传换色后的图片</p>
+                                    </div>
+                                </div>
+                                <div id="videoSelectedImage" class="selected-image" style="display:none;">
+                                    <img id="videoPreviewImage" src="" alt="预览">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>自定义提示词（可选）：</label>
+                                <textarea id="customPrompt" class="form-control" placeholder="输入自定义提示词"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>分辨率：</label>
+                                    <select id="resolution" class="form-control">
+                                        <option value="720p">720p</option>
+                                        <option value="1080p">1080p</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>时长：</label>
+                                    <select id="duration" class="form-control">
+                                        <option value="5">5 秒</option>
+                                        <option value="10">10 秒</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <button class="btn-primary" onclick="generateVideo()">生成视频</button>
+                        </div>
+                    </div>
+                    <div id="videoHistory" class="video-history" style="display:none;">
+                        <h3>生成历史</h3>
+                        <div id="historyList" class="history-list">
+                            <div class="loading">加载中...</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 个人中心 -->
+            <section id="profile" class="tab-content">
+                <div class="form-container">
+                    <h2>个人中心</h2>
+                    <div class="profile-wrapper">
+                        <div class="profile-card">
+                            <img id="userAvatar" src="" alt="用户头像" class="user-avatar">
+                            <div class="profile-info">
+                                <div class="form-group">
+                                    <label>昵称：</label>
+                                    <input type="text" id="nickname" class="form-control" placeholder="输入昵称">
+                                </div>
+                                <div class="form-group">
+                                    <label>性别：</label>
+                                    <select id="gender" class="form-control">
+                                        <option value="">-- 未设置 --</option>
+                                        <option value="male">男</option>
+                                        <option value="female">女</option>
+                                        <option value="other">其他</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>头像：</label>
+                                    <input type="file" id="avatarInput" accept="image/*" onchange="handleAvatarSelect(event)">
+                                </div>
+                                <button class="btn-primary" onclick="updateProfile()">保存信息</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loadingSpinner" class="loading-spinner" style="display:none;">
+        <div class="spinner"></div>
+        <p id="loadingText">处理中...</p>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="toast" class="toast"></div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

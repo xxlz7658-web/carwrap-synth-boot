@@ -53,7 +53,7 @@ public class AuthController {
     @PostMapping("/phone/send-code")
     public Result<Void> sendCode(@RequestBody @Valid SendSmsDTO dto) {
         log.info("发送验证码接口调用，phone: {}", dto.getPhone());
-        smsService.sendVerifyCode(dto.getPhone());
+//        smsService.sendVerifyCode(dto.getPhone());
         return Result.success("验证码发送成功", null);
     }
 

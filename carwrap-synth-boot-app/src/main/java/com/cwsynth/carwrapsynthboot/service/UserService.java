@@ -130,8 +130,13 @@ public class UserService {
                     .status(1)
                     .build();
 
-            userMapper.insert(user);
-            log.info("创建新用户，userId: {}", user.getId());
+            try {
+                userMapper.insert(user);
+                log.info("创建新用户，userId: {}", user.getId());
+            } catch (org.springframework.dao.DuplicateKeyException ex) {
+                log.warn("并发创建用户出现唯一键冲突，重新查询 phone: {}", phone);
+                user = userMapper.selectByPhone(phone);
+            }
         }
 
         // 生成JWT Token
