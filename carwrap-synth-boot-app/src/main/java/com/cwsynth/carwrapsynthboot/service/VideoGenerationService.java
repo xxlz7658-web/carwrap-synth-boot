@@ -43,7 +43,7 @@ public class VideoGenerationService {
      * @return 视频生成记录
      */
     public VideoGenerationVO generateVideo(MultipartFile imageFile, VideoGenerateRequestDTO request) {
-        Long userId = UserContext.getCurrentUserId();
+        Long userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException("用户未登录");
         }
@@ -172,7 +172,7 @@ public class VideoGenerationService {
      * @return 生成记录
      */
     public VideoGenerationVO getGenerationStatus(Long generationId) {
-        Long userId = UserContext.getCurrentUserId();
+        Long userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException("用户未登录");
         }
@@ -207,7 +207,7 @@ public class VideoGenerationService {
      * @return 生成记录列表
      */
     public Page<VideoGenerationVO> getUserGenerationHistory(int page, int pageSize) {
-        Long userId = UserContext.getCurrentUserId();
+        Long userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException("用户未登录");
         }
@@ -243,7 +243,7 @@ public class VideoGenerationService {
      * @param generationId 记录ID
      */
     public void deleteGeneration(Long generationId) {
-        Long userId = UserContext.getCurrentUserId();
+        Long userId = UserContext.getUserId();
         if (userId == null) {
             throw new BusinessException("用户未登录");
         }
