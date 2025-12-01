@@ -168,6 +168,30 @@ CREATE TABLE IF NOT EXISTS `video_generation` (
     KEY `idx_create_time` (`create_time`) COMMENT '创建时间索引'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='视频生成记录表';
 
+-- =============================================
+-- 图片生成历史表
+-- =============================================
+CREATE TABLE IF NOT EXISTS `image_generation` (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT COMMENT '记录ID',
+    `user_id` BIGINT(20) NOT NULL COMMENT '用户ID',
+    `color_id` BIGINT(20) DEFAULT NULL COMMENT '使用的颜色ID',
+    `position_id` BIGINT(20) DEFAULT NULL COMMENT '使用的位置ID',
+    `source_image` VARCHAR(500) NOT NULL COMMENT '原始图片URL',
+    `result_image` VARCHAR(500) NOT NULL COMMENT '生成的图片URL',
+    `operation_type` TINYINT(1) DEFAULT 0 COMMENT '操作类型：0-换色，1-贴图',
+    `color_name` VARCHAR(50) DEFAULT NULL COMMENT '颜色名称',
+    `position_name` VARCHAR(50) DEFAULT NULL COMMENT '位置名称',
+    `texture_image` VARCHAR(500) DEFAULT NULL COMMENT '贴图图案URL（仅贴图类型）',
+    `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `deleted` TINYINT(1) DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_user_id` (`user_id`) COMMENT '用户ID索引',
+    KEY `idx_operation_type` (`operation_type`) COMMENT '操作类型索引',
+    KEY `idx_create_time` (`create_time`) COMMENT '创建时间索引',
+    KEY `idx_color_id` (`color_id`) COMMENT '颜色ID索引',
+    KEY `idx_position_id` (`position_id`) COMMENT '位置ID索引'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='图片生成历史表';
+
 -- 初始化视频描述模板数据
 INSERT INTO `video_prompt` (`prompt_name`, `prompt_text`, `resolution`, `duration`, `camera_fixed`, `watermark`, `sort_order`, `is_hot`, `status`) VALUES
 ('城市街道穿梭', '汽车在繁华的城市街道上行驶，霓虹灯光闪烁，高楼大厦倒影在车身上，展现都市夜景的魅力', '1080p', 5, 0, 1, 1, 1, 1),
@@ -177,8 +201,6 @@ INSERT INTO `video_prompt` (`prompt_name`, `prompt_text`, `resolution`, `duratio
 ('雨中行驶', '汽车在雨中行驶，雨滴落在车身上，路面倒影着车灯的光芒，氛围感十足', '1080p', 5, 0, 1, 5, 0, 1),
 ('日落剪影', '汽车停在开阔地带，夕阳西下，金色阳光洒在车身上，形成美丽的剪影效果', '1080p', 5, 1, 1, 6, 0, 1),
 ('隧道光影', '汽车穿越隧道，灯光在车身上形成流动的光影效果，科技感十足', '1080p', 5, 0, 1, 7, 0, 1);
-
--- 完成提示
 SELECT '数据库初始化完成！' AS message;
 SELECT '默认管理员账号：admin' AS username;
 SELECT '默认密码：admin123' AS password;

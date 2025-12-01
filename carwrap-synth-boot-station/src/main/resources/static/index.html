@@ -31,8 +31,12 @@
                     <span>视频模板</span>
                 </a>
                 <a href="#" class="nav-item" onclick="showPage('videos')">
-                    <span class="icon">📹</span>
+                    <span class="icon">📋</span>
                     <span>生成记录</span>
+                </a>
+                <a href="#" class="nav-item" onclick="showPage('history')">
+                    <span class="icon">📄</span>
+                    <span>历史管理</span>
                 </a>
             </nav>
             <div class="sidebar-footer">
@@ -228,6 +232,60 @@
                     </table>
 
                     <div class="pagination" id="videoPagination"></div>
+                </div>
+
+                <!-- 历史管理页面 -->
+                <div id="history" class="page-content">
+                    <div class="page-header">
+                        <h2>历史记录管理</h2>
+                        <div class="header-actions">
+                            <button class="btn-secondary" onclick="exportHistory()">导出</button>
+                            <button class="btn-danger" onclick="confirmClearAllHistory()">清空全部</button>
+                        </div>
+                    </div>
+
+                    <div class="filters">
+                        <select id="historyType" onchange="loadHistoryRecords()">
+                            <option value="">-- 全部类型 --</option>
+                            <option value="0">换色</option>
+                            <option value="1">贴图</option>
+                        </select>
+                        <input type="text" id="historyKeyword" placeholder="搜索用户ID或详情" onkeyup="searchHistory()">
+                    </div>
+
+                    <div class="history-stats">
+                        <div class="stat-card">
+                            <div class="stat-value" id="historyTotal">0</div>
+                            <div class="stat-label">总记录数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="historyRecolor">0</div>
+                            <div class="stat-label">换色记录</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="historyTexture">0</div>
+                            <div class="stat-label">贴图记录</div>
+                        </div>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>用户ID</th>
+                                <th>类型</th>
+                                <th>详情</th>
+                                <th>缩略图</th>
+                                <th>时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <tr><td colspan="7" class="loading">加载中...</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="pagination" id="historyPagination"></div>
                 </div>
             </div>
         </main>

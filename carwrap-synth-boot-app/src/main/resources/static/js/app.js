@@ -740,6 +740,207 @@ function bindEventListeners() {
     });
 }
 
+// ==================== 历史记录 ====================
+
+/**
+ * 加载用户历史记录
+ */
+async function loadUserHistory() {
+    try {
+        showLoading('加载历史记录...');
+        
+        // 加载统计信息
+        const stats = await fetch('/api/history/stats').then(r => r.json()).then(r => r.data);
+        document.getElementById('totalCount').textContent = stats.totalCount;
+        document.getElementById('recolorCount').textContent = stats.recolorCount;
+        document.getElementById('textureCount').textContent = stats.textureCount;
+        
+        // 加载历史记录列表
+        const response = await fetch('/api/history/page?pageNum=1&pageSize=20').then(r => r.json());
+        renderHistoryList(response.data);
+        
+        hideLoading();
+    } catch (error) {
+        hideLoading();
+        showError('加载历史记录失败: ' + error.message);
+    }
+}
+
+/**
+ * 渲染历史记录列表
+ */
+function renderHistoryList(records) {
+    const container = document.getElementById('historyList');
+    
+    if (!records || records.length === 0) {
+        container.innerHTML = '<div class="empty-state">暂无历史记录</div>';
+        return;
+    }
+    
+    let html = '';
+    records.forEach(record => {
+        const type = record.operationType === 0 ? '换色' : '贴图';
+        const typeClass = record.operationType === 0 ? 'recolor' : 'texture';
+        const details = record.operationType === 0 
+            ? `颜色: ${record.colorName}`
+            : `位置: ${record.positionName}`;
+        const createTime = new Date(record.createTime).toLocaleString('zh-CN');
+        
+        html += `
+            <div class="history-item">
+                <img src="${record.resultImage}" alt="缩略图" class="history-thumbnail" onclick="showImageModal('${record.resultImage}')">
+                <div class="history-content">
+                    <div class="history-type ${typeClass}">${type}</div>
+                    <div style="font-weight: bold; margin-bottom: 5px;">${details}</div>
+                    <div class="history-info">
+                        <div class="history-info-item">
+                            <span>时间: ${createTime}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="history-actions">
+                    <button onclick="downloadImage('${record.resultImage}', '${type}')">下载</button>
+                    <button onclick="deleteHistory(${record.id})">删除</button>
+                </div>
+            </div>
+        `;
+    });
+    
+    container.innerHTML = html;
+}
+
+/**
+ * 下载历史记录
+ */
+async function downloadAllHistory() {
+    try {
+        showLoading('正在下载...');
+        
+        const response = await fetch('/api/history/page?pageNum=1&pageSize=1000').then(r => r.json());
+        const records = response.data;
+        
+        // 构建 CSV
+        let csv = '\u7c7b型,\u8be6情,\u53d6得时间,\u7ed3果\n';
+        records.forEach(record => {
+            const type = record.operationType === 0 ? '换色' : '贴图';
+            const details = record.operationType === 0 
+                ? record.colorName
+                : record.positionName;
+            const time = new Date(record.createTime).toLocaleString('zh-CN');
+            csv += `${type},${details},${time},${record.resultImage}\n`;
+        });
+        
+        // 下载 CSV
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `历史记录_${new Date().getTime()}.csv`;
+        link.click();
+        
+        hideLoading();
+        showSuccess('下载成功');
+    } catch (error) {
+        hideLoading();
+        showError('下载失败: ' + error.message);
+    }
+}
+
+/**
+ * 下载单个图片
+ */
+function downloadImage(imageUrl, name) {
+    const link = document.createElement('a');
+    link.href = imageUrl;
+    link.download = `${name}_${new Date().getTime()}.jpg`;
+    link.click();
+}
+
+/**
+ * 是否清空历史
+ */
+function confirmClearHistory() {
+    if (confirm('确定要清空所有历史记录吗?此操作无法撤销。')) {
+        clearAllHistory();
+    }
+}
+
+/**
+ * 清空历史记录
+ */
+async function clearAllHistory() {
+    try {
+        showLoading('正在清空...');
+        
+        const response = await fetch('/api/history/clear-all', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + localStorage.getItem('auth_token')
+            }
+        });
+        
+        if (response.ok) {
+            hideLoading();
+            showSuccess('清空成功');
+            await loadUserHistory();
+        } else {
+            hideLoading();
+            showError('清空失败');
+        }
+    } catch (error) {
+        hideLoading();
+        showError('清空失败: ' + error.message);
+    }
+}
+
+/**
+ * 削除历史记录
+ */
+async function deleteHistory(id) {
+    if (!confirm('确定要削除此记录吗?')) {
+        return;
+    }
+    
+    try {
+        showLoading('正在削除...');
+        
+        const response = await fetch(`/api/history/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + localStorage.getItem('auth_token')
+            }
+        });
+        
+        if (response.ok) {
+            hideLoading();
+            showSuccess('削除成功');
+            await loadUserHistory();
+        } else {
+            hideLoading();
+            showError('削除失败');
+        }
+    } catch (error) {
+        hideLoading();
+        showError('削除失败: ' + error.message);
+    }
+}
+
+/**
+ * 显示图片模态框
+ */
+function showImageModal(imageUrl) {
+    const modal = document.createElement('div');
+    modal.className = 'image-modal show';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <button class="modal-close" onclick="this.parentElement.parentElement.remove()">×</button>
+            <img src="${imageUrl}" alt="图片" class="modal-image">
+        </div>
+    `;
+    document.body.appendChild(modal);
+}
+
 // 页面加载完成后初始化应用
 document.addEventListener('DOMContentLoaded', () => {
     initApp();

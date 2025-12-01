@@ -1,29 +1,27 @@
 package com.cwsynth.carwrapsynthboot.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.volcengine.ark.runtime.model.content.generation.CreateContentGenerationTaskRequest;
+import com.volcengine.ark.runtime.model.content.generation.CreateContentGenerationTaskRequest.Content;
+import com.volcengine.ark.runtime.model.content.generation.CreateContentGenerationTaskResult;
+import com.volcengine.ark.runtime.model.content.generation.GetContentGenerationTaskRequest;
+import com.volcengine.ark.runtime.model.content.generation.GetContentGenerationTaskResponse;
+import com.volcengine.ark.runtime.service.ArkService;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
-import org.apache.hc.client5.http.classic.methods.HttpPost;
-import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
-import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
-import org.apache.hc.client5.http.impl.classic.HttpClients;
-import org.apache.hc.core5.http.ContentType;
-import org.apache.hc.core5.http.io.entity.EntityUtils;
-import org.apache.hc.core5.http.io.entity.StringEntity;
+import okhttp3.ConnectionPool;
+import okhttp3.Dispatcher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 豆包AI视频生成服务
- * 调用豆包视频生成API，基于图片+提示词生成视频
+ * 使用豆包官方SDK调用视频生成API，基于图片+提示词生成视频
  */
 @Slf4j
 @Service
@@ -32,17 +30,31 @@ public class DoubaoVideoService {
     @Value("${doubao.api-key}")
     private String apiKey;
 
-    @Value("${doubao.video-api-url:https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks}")
-    private String videoApiUrl;
-
-    @Value("${doubao.video-model:doubao-seaweed-241128}")
+    @Value("${doubao.video-model:doubao-seedance-1-0-pro-250528}")
     private String videoModel;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private final MinioService minioService;
+    private ArkService arkService;
 
     public DoubaoVideoService(MinioService minioService) {
         this.minioService = minioService;
+        this.initArkService();
+    }
+
+    /**
+     * 初始化ArkService
+     */
+    private synchronized void initArkService() {
+        if (this.arkService == null) {
+            log.info("初始化ArkService");
+            ConnectionPool connectionPool = new ConnectionPool(5, 1, TimeUnit.SECONDS);
+            Dispatcher dispatcher = new Dispatcher();
+            this.arkService = ArkService.builder()
+                    .dispatcher(dispatcher)
+                    .connectionPool(connectionPool)
+                    .apiKey(apiKey)
+                    .build();
+        }
     }
 
     /**
@@ -58,63 +70,42 @@ public class DoubaoVideoService {
         try {
             log.info("提交视频生成任务，提示词: {}，分辨率: {}，时长: {}秒", prompt, resolution, duration);
 
-            // 读取图片并转为Base64
+            // 读取图片为Base64
             byte[] imageBytes = Files.readAllBytes(imageFile.toPath());
-            String imageBase64 = Base64.getEncoder().encodeToString(imageBytes);
+            String imageBase64 = new String(org.apache.commons.codec.binary.Base64.encodeBase64(imageBytes), StandardCharsets.UTF_8);
 
-            // 构建请求
-            Map<String, Object> requestMap = new HashMap<>();
-            requestMap.put("model", videoModel);
+            // 构建提示词（按豆包要求增加参数）
+            String finalPrompt = buildPrompt(prompt, resolution, duration);
 
-            // 构建content
-            Map<String, Object> contentMap = new HashMap<>();
-            contentMap.put("image", "data:image/jpeg;base64," + imageBase64);
-            contentMap.put("text", prompt);
-            requestMap.put("content", contentMap);
+            // 构建内容列表
+            List<Content> contents = new ArrayList<>();
+            // 提示词
+            contents.add(Content.builder()
+                    .type("text")
+                    .text(finalPrompt)
+                    .build());
+            // 首帧图片
+            contents.add(Content.builder()
+                    .type("image_url")
+                    .imageUrl(CreateContentGenerationTaskRequest.ImageUrl.builder()
+                            .url("data:image/jpeg;base64," + imageBase64)
+                            .build())
+                    .build());
 
-            // 视频参数
-            Map<String, Object> videoParams = new HashMap<>();
-            videoParams.put("resolution", convertResolution(resolution));
-            videoParams.put("duration", duration != null ? duration : 5);
-            requestMap.put("video_gen_params", videoParams);
+            // 创建请求
+            CreateContentGenerationTaskRequest request = CreateContentGenerationTaskRequest.builder()
+                    .model(videoModel)
+                    .content(contents)
+                    .build();
 
-            String requestBody = objectMapper.writeValueAsString(requestMap);
+            log.info("发送视频生成请求到豆包API, 模型: {}", videoModel);
 
-            try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
-                HttpPost httpPost = new HttpPost(videoApiUrl);
-                httpPost.setHeader("Content-Type", "application/json");
-                httpPost.setHeader("Authorization", "Bearer " + apiKey);
-                httpPost.setEntity(new StringEntity(requestBody, ContentType.APPLICATION_JSON));
+            // 提交任务
+            CreateContentGenerationTaskResult result = arkService.createContentGenerationTask(request);
+            String taskId = result.getId();
 
-                log.info("发送视频生成请求到豆包API");
-
-                CloseableHttpResponse response = httpClient.execute(httpPost);
-                try {
-                    int statusCode = response.getCode();
-                    String responseBody = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
-
-                    log.info("豆包视频API响应状态码: {}", statusCode);
-
-                    if (statusCode != 200) {
-                        log.error("豆包视频API请求失败，状态码: {}, 响应: {}", statusCode, responseBody);
-                        throw new RuntimeException("豆包视频API请求失败: " + statusCode);
-                    }
-
-                    // 解析任务ID
-                    JsonNode rootNode = objectMapper.readTree(responseBody);
-                    if (rootNode.has("error")) {
-                        String errorMsg = rootNode.get("error").get("message").asText();
-                        throw new RuntimeException("豆包视频API返回错误: " + errorMsg);
-                    }
-
-                    String taskId = rootNode.get("id").asText();
-                    log.info("视频生成任务提交成功，任务ID: {}", taskId);
-                    return taskId;
-
-                } finally {
-                    response.close();
-                }
-            }
+            log.info("视频生成任务提交成功，任务ID: {}", taskId);
+            return taskId;
 
         } catch (Exception e) {
             log.error("提交视频生成任务失败", e);
@@ -132,30 +123,32 @@ public class DoubaoVideoService {
         try {
             log.info("查询视频生成任务状态，任务ID: {}", taskId);
 
-            String queryUrl = videoApiUrl + "/" + taskId;
+            // 构建查询请求
+            GetContentGenerationTaskRequest request = GetContentGenerationTaskRequest.builder()
+                    .taskId(taskId)
+                    .build();
 
-            try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
-                HttpGet httpGet = new HttpGet(queryUrl);
-                httpGet.setHeader("Authorization", "Bearer " + apiKey);
+            // 查询任务状态
+            GetContentGenerationTaskResponse response = arkService.getContentGenerationTask(request);
 
-                CloseableHttpResponse response = httpClient.execute(httpGet);
-                try {
-                    int statusCode = response.getCode();
-                    String responseBody = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+            // 解析为VideoTaskResult
+            VideoTaskResult result = new VideoTaskResult();
+            result.setTaskId(response.getId());
+            result.setStatus(response.getStatus());
 
-                    log.info("任务查询响应状态码: {}", statusCode);
+            log.info("任务查询完成，任务ID: {}, 状态: {}", taskId, response.getStatus());
 
-                    if (statusCode != 200) {
-                        log.error("查询任务失败，状态码: {}, 响应: {}", statusCode, responseBody);
-                        throw new RuntimeException("查询视频任务失败: " + statusCode);
-                    }
-
-                    return parseTaskResult(responseBody);
-
-                } finally {
-                    response.close();
+            // 如果成功，轮询视频URL和缩略图URL
+            if ("succeeded".equalsIgnoreCase(response.getStatus())) {
+                if (response.getContent() != null) {
+                    result.setVideoUrl(response.getContent().getVideoUrl());
+                    result.setCoverImageUrl(response.getContent().getCoverImageUrl());
                 }
+            } else if ("failed".equalsIgnoreCase(response.getStatus())) {
+                result.setErrorMessage(response.getError() != null ? response.getError().getMessage() : "不明失败原因");
             }
+
+            return result;
 
         } catch (Exception e) {
             log.error("查询视频任务状态失败", e);
@@ -164,32 +157,15 @@ public class DoubaoVideoService {
     }
 
     /**
-     * 解析任务结果
+     * 构建提示词（按豆包要求增加参数）
      */
-    private VideoTaskResult parseTaskResult(String responseBody) throws Exception {
-        JsonNode rootNode = objectMapper.readTree(responseBody);
-
-        VideoTaskResult result = new VideoTaskResult();
-        result.setTaskId(rootNode.get("id").asText());
-        result.setStatus(rootNode.get("status").asText());
-
-        if (rootNode.has("error") && !rootNode.get("error").isNull()) {
-            result.setErrorMessage(rootNode.get("error").get("message").asText());
-        }
-
-        // 检查任务是否完成
-        if ("succeeded".equals(result.getStatus())) {
-            JsonNode contentNode = rootNode.get("content");
-            if (contentNode != null && contentNode.has("video_url")) {
-                result.setVideoUrl(contentNode.get("video_url").asText());
-            }
-            if (contentNode != null && contentNode.has("cover_image_url")) {
-                result.setCoverImageUrl(contentNode.get("cover_image_url").asText());
-            }
-        }
-
-        log.info("任务状态: {}, 视频URL: {}", result.getStatus(), result.getVideoUrl());
-        return result;
+    private String buildPrompt(String prompt, String resolution, Integer duration) {
+        StringBuilder sb = new StringBuilder(prompt);
+        sb.append("  --resolution ").append(resolution != null ? resolution : "1080p");
+        sb.append("  --duration ").append(duration != null ? duration : 5);
+        sb.append("  --camerafixed false");
+        sb.append("  --watermark true");
+        return sb.toString();
     }
 
     /**
@@ -202,47 +178,40 @@ public class DoubaoVideoService {
         try {
             log.info("开始下载视频: {}", videoUrl);
 
-            try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
-                HttpGet httpGet = new HttpGet(videoUrl);
-                CloseableHttpResponse response = httpClient.execute(httpGet);
-                try {
-                    byte[] videoBytes = EntityUtils.toByteArray(response.getEntity());
+            try (okhttp3.OkHttpClient httpClient = new okhttp3.OkHttpClient()) {
+                okhttp3.Request request = new okhttp3.Request.Builder()
+                        .url(videoUrl)
+                        .build();
 
-                    // 保存为临时文件
-                    File tempFile = File.createTempFile("video_", ".mp4");
-                    Files.write(tempFile.toPath(), videoBytes);
-
-                    // 上传到MinIO
-                    String objectName = "videos/" + System.currentTimeMillis() + ".mp4";
-                    String resultUrl = minioService.uploadFile(tempFile, objectName);
-
-                    // 清理临时文件
-                    if (!tempFile.delete()) {
-                        log.warn("视频临时文件清理失败: {}", tempFile.getAbsolutePath());
-                    }
-
-                    log.info("视频上传成功: {}", resultUrl);
-                    return resultUrl;
-
-                } finally {
-                    response.close();
+                okhttp3.Response response = httpClient.newCall(request).execute();
+                if (!response.isSuccessful()) {
+                    throw new RuntimeException("下载视频失败，状态码: " + response.code());
                 }
+
+                byte[] videoBytes = response.body().bytes();
+
+                // 保存为临时文件
+                File tempFile = File.createTempFile("video_", ".mp4");
+                Files.write(tempFile.toPath(), videoBytes);
+
+                // 上传到MinIO
+                String objectName = "videos/" + System.currentTimeMillis() + ".mp4";
+                String resultUrl = minioService.uploadFile(tempFile, objectName);
+
+                // 清理临时文件
+                if (!tempFile.delete()) {
+                    log.warn("视频临时文件清理失败: {}", tempFile.getAbsolutePath());
+                }
+
+                log.info("视频上传成功: {}", resultUrl);
+                return resultUrl;
+
             }
 
         } catch (Exception e) {
             log.error("下载并上传视频失败", e);
             throw new RuntimeException("下载并上传视频失败: " + e.getMessage(), e);
         }
-    }
-
-    /**
-     * 转换分辨率格式
-     */
-    private String convertResolution(String resolution) {
-        if ("1080p".equalsIgnoreCase(resolution)) {
-            return "1080p";
-        }
-        return "720p"; // 默认720p
     }
 
     /**
@@ -280,4 +249,3 @@ public class DoubaoVideoService {
         }
     }
 }
-

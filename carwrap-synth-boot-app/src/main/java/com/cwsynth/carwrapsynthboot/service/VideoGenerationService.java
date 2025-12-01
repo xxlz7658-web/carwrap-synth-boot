@@ -56,6 +56,7 @@ public class VideoGenerationService {
             throw new BusinessException("视频模板不存在或已禁用");
         }
 
+        VideoGeneration generation = null;
         try {
             // 2. 上传原图到MinIO
             File tempFile = File.createTempFile("video_source_", ".jpg");
@@ -70,14 +71,10 @@ public class VideoGenerationService {
             Integer actualDuration = request.getDuration() != null
                     ? request.getDuration() : prompt.getDuration();
 
-            // 4. 提交视频生成任务
-            String taskId = doubaoVideoService.submitVideoTask(tempFile, actualPrompt, actualResolution, actualDuration);
-
-            // 5. 保存生成记录
-            VideoGeneration generation = VideoGeneration.builder()
+            // 先构建记录，无论是否成功都会保存
+            generation = VideoGeneration.builder()
                     .userId(userId)
                     .promptId(request.getPromptId())
-                    .taskId(taskId)
                     .sourceImage(sourceImageUrl)
                     .promptText(actualPrompt)
                     .resolution(actualResolution)
@@ -85,17 +82,32 @@ public class VideoGenerationService {
                     .generationStatus(0) // 处理中
                     .build();
 
-            videoGenerationMapper.insert(generation);
+            // 4. 提交视频生成任务
+            try {
+                String taskId = doubaoVideoService.submitVideoTask(tempFile, actualPrompt, actualResolution, actualDuration);
+                generation.setTaskId(taskId);
+                
+                // 保存生成记录
+                videoGenerationMapper.insert(generation);
 
-            // 清理临时文件
-            if (!tempFile.delete()) {
-                log.warn("临时文件清理失败: {}", tempFile.getAbsolutePath());
+                // 清理临时文件
+                if (!tempFile.delete()) {
+                    log.warn("临时文件清理失败: {}", tempFile.getAbsolutePath());
+                }
+
+                // 5. 异步轮询任务状态
+                asyncPollTaskStatus(generation.getId(), taskId);
+
+            } catch (Exception e) {
+                // 任务提交失败，保存失败记录
+                log.error("提交视频生成任务失败", e);
+                generation.setGenerationStatus(2); // 失败
+                generation.setErrorMessage("提交任务失败: " + e.getMessage());
+                videoGenerationMapper.insert(generation);
+                throw e;
             }
 
-            // 6. 异步轮询任务状态
-            asyncPollTaskStatus(generation.getId(), taskId);
-
-            // 7. 返回结果
+            // 6. 返回结果
             return convertToVO(generation, prompt.getPromptName());
 
         } catch (Exception e) {

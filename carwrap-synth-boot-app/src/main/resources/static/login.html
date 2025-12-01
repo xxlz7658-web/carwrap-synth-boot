@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 车衣换色系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .login-container {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .login-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 420px;
+            padding: 40px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #1f2937;
+        }
+
+        .login-header p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #1f2937;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .form-row-code {
+            display: grid;
+            grid-template-columns: 1fr 100px;
+            gap: 12px;
+        }
+
+        .btn-send-code {
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: background-color 0.3s ease;
+            align-self: flex-end;
+            padding: 12px;
+        }
+
+        .btn-send-code:hover:not(:disabled) {
+            background-color: #5568d3;
+        }
+
+        .btn-send-code:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-login:hover {
+            background-color: #5568d3;
+        }
+
+        .btn-login:disabled {
+            background-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        .tab-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .tab-button {
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #6b7280;
+        }
+
+        .tab-button.active {
+            border-color: #667eea;
+            background-color: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+        }
+
+        .login-form {
+            display: none;
+        }
+
+        .login-form.active {
+            display: block;
+        }
+
+        .divider {
+            text-align: center;
+            margin: 20px 0;
+            color: #d1d5db;
+            font-size: 14px;
+        }
+
+        .social-login {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .social-btn {
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .social-btn:hover {
+            background-color: #f9fafb;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 6px;
+            color: white;
+            z-index: 10000;
+            display: none;
+            max-width: 400px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.success {
+            background-color: #10b981;
+        }
+
+        .toast.error {
+            background-color: #ef4444;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .login-card {
+                margin: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <h1>🚗 车衣换色</h1>
+                <p>智能车衣换色系统</p>
+            </div>
+
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="switchTab('wechat')">微信登录</button>
+                <button class="tab-button" onclick="switchTab('phone')">手机号登录</button>
+            </div>
+
+            <!-- 微信登录 -->
+            <form id="wechatForm" class="login-form active" onsubmit="handleWechatLogin(event)">
+                <div class="form-group">
+                    <label>昵称</label>
+                    <input type="text" id="wechatNickname" placeholder="输入昵称" required>
+                </div>
+                <div class="form-group">
+                    <label>性别</label>
+                    <select id="wechatGender">
+                        <option value="">未设置</option>
+                        <option value="male">男</option>
+                        <option value="female">女</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-login">微信登录</button>
+            </form>
+
+            <!-- 手机号登录 -->
+            <form id="phoneForm" class="login-form" onsubmit="handlePhoneLogin(event)">
+                <div class="form-group">
+                    <label>手机号</label>
+                    <input type="tel" id="phone" placeholder="输入手机号" pattern="1[3-9]\d{9}" required>
+                </div>
+                <div class="form-row-code">
+                    <input type="text" id="verifyCode" placeholder="输入验证码" required>
+                    <button type="button" class="btn-send-code" id="sendCodeBtn" onclick="sendVerifyCode()">发送验证码</button>
+                </div>
+                <button type="submit" class="btn-login">登录</button>
+            </form>
+
+            <div class="divider">或者</div>
+
+            <div class="social-login">
+                <button type="button" class="social-btn" onclick="loginWithWeChat()">
+                    <span>💬 微信小程序</span>
+                </button>
+                <button type="button" class="social-btn" onclick="quickLogin()">
+                    <span>⚡ 快速登录</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // API 基础 URL
+        const API_BASE_URL = 'http://localhost:8083/api';
+
+        /**
+         * 切换登录方式
+         */
+        function switchTab(tab) {
+            // 更新标签页按钮
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 更新登录表单
+            document.querySelectorAll('.login-form').forEach(form => {
+                form.classList.remove('active');
+            });
+            
+            if (tab === 'wechat') {
+                document.getElementById('wechatForm').classList.add('active');
+            } else {
+                document.getElementById('phoneForm').classList.add('active');
+            }
+        }
+
+        /**
+         * 显示提示信息
+         */
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        /**
+         * 微信登录
+         */
+        async function handleWechatLogin(event) {
+            event.preventDefault();
+
+            const nickname = document.getElementById('wechatNickname').value;
+            const gender = document.getElementById('wechatGender').value;
+
+            if (!nickname) {
+                showToast('请输入昵称', 'error');
+                return;
+            }
+
+            try {
+                const btn = event.target.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.textContent = '登录中...';
+
+                // 此处应该调用微信接口获取 code，这里简化处理
+                const code = 'test_code_' + Date.now(); // 测试用 code
+
+                const response = await fetch(`${API_BASE_URL}/auth/wechat/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        code: code,
+                        nickname: nickname,
+                        avatar: '',
+                        gender: gender || null
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.data && data.data.token) {
+                    localStorage.setItem('auth_token', data.data.token);
+                    showToast('登录成功', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/index.html';
+                    }, 1000);
+                } else {
+                    showToast(data.message || '登录失败', 'error');
+                }
+
+                btn.disabled = false;
+                btn.textContent = '微信登录';
+            } catch (error) {
+                showToast('登录失败：' + error.message, 'error');
+                const btn = event.target.querySelector('button[type="submit"]');
+                btn.disabled = false;
+                btn.textContent = '微信登录';
+            }
+        }
+
+        /**
+         * 手机号登录
+         */
+        async function handlePhoneLogin(event) {
+            event.preventDefault();
+
+            const phone = document.getElementById('phone').value;
+            const verifyCode = document.getElementById('verifyCode').value;
+
+            try {
+                const btn = event.target.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                btn.textContent = '登录中...';
+
+                const response = await fetch(`${API_BASE_URL}/auth/phone/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone: phone,
+                        verifyCode: verifyCode
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.data && data.data.token) {
+                    localStorage.setItem('auth_token', data.data.token);
+                    showToast('登录成功', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/index.html';
+                    }, 1000);
+                } else {
+                    showToast(data.message || '登录失败', 'error');
+                }
+
+                btn.disabled = false;
+                btn.textContent = '登录';
+            } catch (error) {
+                showToast('登录失败：' + error.message, 'error');
+                const btn = event.target.querySelector('button[type="submit"]');
+                btn.disabled = false;
+                btn.textContent = '登录';
+            }
+        }
+
+        /**
+         * 发送验证码
+         */
+        async function sendVerifyCode() {
+            const phone = document.getElementById('phone').value;
+
+            if (!phone || !/1[3-9]\d{9}/.test(phone)) {
+                showToast('请输入正确的手机号', 'error');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('sendCodeBtn');
+                btn.disabled = true;
+                btn.textContent = '发送中...';
+
+                const response = await fetch(`${API_BASE_URL}/auth/phone/send-code`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ phone: phone })
+                });
+
+                const data = await response.json();
+
+                if (data.code === 0 || data.code === 200) {
+                    showToast('验证码已发送', 'success');
+                    
+                    // 倒计时
+                    let countdown = 60;
+                    btn.textContent = `${countdown}s后重试`;
+                    
+                    const timer = setInterval(() => {
+                        countdown--;
+                        if (countdown <= 0) {
+                            clearInterval(timer);
+                            btn.disabled = false;
+                            btn.textContent = '发送验证码';
+                        } else {
+                            btn.textContent = `${countdown}s后重试`;
+                        }
+                    }, 1000);
+                } else {
+                    showToast(data.message || '发送失败', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '发送验证码';
+                }
+            } catch (error) {
+                showToast('发送失败：' + error.message, 'error');
+                const btn = document.getElementById('sendCodeBtn');
+                btn.disabled = false;
+                btn.textContent = '发送验证码';
+            }
+        }
+
+        /**
+         * 微信小程序登录
+         */
+        function loginWithWeChat() {
+            // 在实际微信小程序环境中调用微信登录接口
+            showToast('请在微信小程序中访问该应用', 'info');
+        }
+
+        /**
+         * 快速登录（测试用）
+         */
+        async function quickLogin() {
+            try {
+                const btn = event.target;
+                btn.disabled = true;
+                btn.textContent = '登录中...';
+
+                // 使用默认账号登录（测试用）
+                const response = await fetch(`${API_BASE_URL}/auth/phone/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        phone: '13800138000',
+                        verifyCode: '000000'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.data && data.data.token) {
+                    localStorage.setItem('auth_token', data.data.token);
+                    showToast('登录成功', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/index.html';
+                    }, 1000);
+                } else {
+                    showToast(data.message || '登录失败', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '⚡ 快速登录';
+                }
+            } catch (error) {
+                showToast('登录失败：' + error.message, 'error');
+                const btn = event.target;
+                btn.disabled = false;
+                btn.textContent = '⚡ 快速登录';
+            }
+        }
+
+        // 检查是否已登录
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('auth_token');
+            if (token) {
+                window.location.href = '/index.html';
+            }
+        });
+    </script>
+</body>
+</html>

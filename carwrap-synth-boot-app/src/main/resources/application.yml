@@ -65,9 +65,8 @@ doubao:
   api-key: ${DOUBAO_API_KEY:6d3f4977-b1b4-401e-9dfe-681d467c911d}
   api-url: ${DOUBAO_API_URL:https://ark.cn-beijing.volces.com/api/v3/images/generations}
   model: ${DOUBAO_MODEL:doubao-seedream-4-0-250828}
-  # 视频生成API配置
-  video-api-url: ${DOUBAO_VIDEO_API_URL:https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks}
-  video-model: ${DOUBAO_VIDEO_MODEL:doubao-seaweed-241128}
+  # 视频生成配置（使用官方SDK）
+  video-model: ${DOUBAO_VIDEO_MODEL:doubao-seedance-1-0-pro-250528}
 
 # 微信小程序配置
 wx:

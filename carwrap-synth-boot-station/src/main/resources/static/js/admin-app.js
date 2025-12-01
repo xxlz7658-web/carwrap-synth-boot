@@ -5,6 +5,7 @@ let colorCurrentPage = 1;
 let positionCurrentPage = 1;
 let templateCurrentPage = 1;
 let videoCurrentPage = 1;
+let historyCurrentPage = 1;
 
 /**
  * 初始化应用
@@ -843,6 +844,163 @@ function logout() {
         localStorage.removeItem('admin_token');
         localStorage.removeItem('admin_info');
         window.location.href = '/admin-login.html';
+    }
+}
+
+// ==================== 历史记录管理 ====================
+
+/**
+ * 加载历史记录
+ */
+async function loadHistoryRecords(page = 1) {
+    try {
+        showLoading();
+        historyCurrentPage = page;
+        
+        const operationType = document.getElementById('historyType').value;
+        const result = await fetch(`/api/admin/history/all?pageNum=${page}&pageSize=10&operationType=${operationType || ''}`)
+            .then(r => r.json())
+            .then(r => r.data);
+        
+        // 渲染表格
+        const tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = '';
+        
+        if (!result.data || result.data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="loading">暂无数据</td></tr>';
+            hideLoading();
+            return;
+        }
+        
+        result.data.forEach(record => {
+            const typeText = record.operationType === 0 ? '换色' : '贴图';
+            const details = record.operationType === 0 ? record.colorName : record.positionName;
+            const createTime = new Date(record.createTime).toLocaleString('zh-CN');
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${record.id}</td>
+                <td>${record.userId}</td>
+                <td>${typeText}</td>
+                <td>${details}</td>
+                <td><img src="${record.resultImage}" style="width:50px;height:50px;object-fit:cover;cursor:pointer;" onclick="window.open('${record.resultImage}')"></td>
+                <td>${createTime}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button onclick="deleteHistoryRecord(${record.id})" class="btn-delete">删除</button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        // 渲染分页
+        const totalPages = Math.ceil(result.total / 10);
+        renderPagination('historyPagination', page, totalPages, loadHistoryRecords);
+        
+        // 更新统计信息
+        document.getElementById('historyTotal').textContent = result.total;
+        document.getElementById('historyRecolor').textContent = await fetch('/api/admin/history/stats').then(r => r.json()).then(r => r.data.recolorCount || 0);
+        document.getElementById('historyTexture').textContent = await fetch('/api/admin/history/stats').then(r => r.json()).then(r => r.data.textureCount || 0);
+        
+        hideLoading();
+    } catch (error) {
+        hideLoading();
+        showError('加载历史记录失败：' + error.message);
+    }
+}
+
+/**
+ * 销毁历史记录
+ */
+async function deleteHistoryRecord(id) {
+    if (!confirm('确定要删除此记录吗?')) {
+        return;
+    }
+    
+    try {
+        showLoading();
+        await fetch(`/api/admin/history/${id}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + localStorage.getItem('admin_token')
+            }
+        });
+        hideLoading();
+        showSuccess('删除成功');
+        loadHistoryRecords(historyCurrentPage);
+    } catch (error) {
+        hideLoading();
+        showError('删除失败：' + error.message);
+    }
+}
+
+/**
+ * 搜索历史
+ */
+function searchHistory() {
+    loadHistoryRecords(1);
+}
+
+/**
+ * 导出历史记录
+ */
+async function exportHistory() {
+    try {
+        showLoading();
+        const result = await fetch('/api/admin/history/all?pageNum=1&pageSize=10000').then(r => r.json()).then(r => r.data);
+        
+        let csv = '记录ID,用户ID,类型,详情,时间\n';
+        result.data.forEach(record => {
+            const typeText = record.operationType === 0 ? '换色' : '贴图';
+            const details = record.operationType === 0 ? record.colorName : record.positionName;
+            const createTime = new Date(record.createTime).toLocaleString('zh-CN');
+            csv += `${record.id},${record.userId},${typeText},${details},${createTime}\n`;
+        });
+        
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `历史记录_${new Date().getTime()}.csv`;
+        link.click();
+        
+        hideLoading();
+        showSuccess('导出成功');
+    } catch (error) {
+        hideLoading();
+        showError('导出失败：' + error.message);
+    }
+}
+
+/**
+ * 确认清空整个历史
+ */
+function confirmClearAllHistory() {
+    if (confirm('确定要清空所有历史记录吗?此操作无法撤销。')) {
+        clearAllHistory();
+    }
+}
+
+/**
+ * 清空整个历史
+ */
+async function clearAllHistory() {
+    try {
+        showLoading();
+        await fetch('/api/admin/history/clear-all', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + localStorage.getItem('admin_token')
+            }
+        });
+        hideLoading();
+        showSuccess('清空成功');
+        loadHistoryRecords(1);
+    } catch (error) {
+        hideLoading();
+        showError('清空失败：' + error.message);
     }
 }
 

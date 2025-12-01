@@ -17,6 +17,7 @@
                     <a href="#" class="nav-link" onclick="showTab('recolor')">一键换色</a>
                     <a href="#" class="nav-link" onclick="showTab('texture')">贴纸应用</a>
                     <a href="#" class="nav-link" onclick="showTab('video')">视频生成</a>
+                    <a href="#" class="nav-link" onclick="showTab('history'); loadUserHistory()">历史记录</a>
                     <a href="#" class="nav-link" onclick="showTab('profile')">个人中心</a>
                     <button class="btn-logout" onclick="logout()">退出登录</button>
                 </div>
@@ -139,6 +140,36 @@
                             <img id="textureResultImage" src="" alt="贴图结果">
                             <div id="textureResultInfo" class="result-info"></div>
                             <button class="btn-secondary" onclick="resetTexture()">重新选择</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 历史记录 -->
+            <section id="history" class="tab-content">
+                <div class="form-container">
+                    <h2>生成历史</h2>
+                    <div class="history-wrapper">
+                        <div class="history-stats">
+                            <div class="stat-card">
+                                <div class="stat-number" id="totalCount">0</div>
+                                <div class="stat-label">总记录数</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="recolorCount">0</div>
+                                <div class="stat-label">换色记录</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-number" id="textureCount">0</div>
+                                <div class="stat-label">贴图记录</div>
+                            </div>
+                        </div>
+                        <div class="history-controls">
+                            <button class="btn-secondary" onclick="downloadAllHistory()">导出历史</button>
+                            <button class="btn-danger" onclick="confirmClearHistory()">清空历史</button>
+                        </div>
+                        <div class="history-list" id="historyList">
+                            <div class="empty-state">暂无历史记录</div>
                         </div>
                     </div>
                 </div>
